@@ -1,0 +1,64 @@
+syntax = "proto3";
+
+package marketplace.inventory.v1;
+
+option go_package = "github.com/Domenick1991/marketplace_v2/internal/pb/inventory";
+
+import "google/api/annotations.proto";
+
+service InventoryService {
+  rpc CheckStock (CheckStockRequest) returns (CheckStockResponse) {
+    option (google.api.http) = {
+      post: "/inventory/check"
+      body: "*"
+    };
+  }
+
+  rpc UpsertItem (UpsertItemRequest) returns (UpsertItemResponse) {
+    option (google.api.http) = {
+      post: "/inventory/items"
+      body: "*"
+    };
+  }
+
+  rpc GetItem (GetItemRequest) returns (GetItemResponse) {
+    option (google.api.http) = {
+      get: "/inventory/items/{item_id}"
+    };
+  }
+}
+
+message CheckStockRequest {
+  uint64 item_id = 1;
+  int32 quantity = 2;
+  uint64 order_id = 3;
+}
+
+message CheckStockResponse {
+  bool available = 1;
+  uint64 item_id = 2;
+  int32 remaining_quantity = 3;
+  int64 price = 4;
+}
+
+message UpsertItemRequest {
+  uint64 item_id = 1;
+  string name = 2;
+  int32 quantity = 3;
+  int64 price = 4;
+}
+
+message UpsertItemResponse {
+  uint64 item_id = 1;
+}
+
+message GetItemRequest {
+  uint64 item_id = 1;
+}
+
+message GetItemResponse {
+  uint64 item_id = 1;
+  string name = 2;
+  int32 quantity = 3;
+  int64 price = 4;
+}
