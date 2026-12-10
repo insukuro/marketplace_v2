@@ -3,7 +3,7 @@ package order
 import (
 	"context"
 
-	"github.com/Domenick1991/marketplace_v2/internal/pb/orders"
+	"github.com/insukuro/marketplace_v2/internal/pb/orders"
 )
 
 // GRPCServer реализует контракты OrderService.

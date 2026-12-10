@@ -2,19 +2,19 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"log"
 	"net"
 	"net/http"
 	"os"
-	"strconv"
 
-	"github.com/Domenick1991/marketplace_v2/config"
-	"github.com/Domenick1991/marketplace_v2/internal/order"
-	inventorypb "github.com/Domenick1991/marketplace_v2/internal/pb/inventory"
-	orderspb "github.com/Domenick1991/marketplace_v2/internal/pb/orders"
+	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
+	"github.com/insukuro/marketplace_v2/config"
+	"github.com/insukuro/marketplace_v2/internal/order"
+	inventorypb "github.com/insukuro/marketplace_v2/internal/pb/inventory"
+	orderspb "github.com/insukuro/marketplace_v2/internal/pb/orders"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 func main() {
@@ -72,70 +72,29 @@ func runGRPC(address string, server *order.GRPCServer) {
 	}
 }
 
-// runGateway принимает HTTP-запросы и вызывает OrderService через gRPC.
+// runGateway использует штатный gRPC-Gateway для HTTP-маршрутов OrderService.
 func runGateway(address string, grpcAddress string) {
-	connection, err := grpc.Dial(grpcAddress, grpc.WithInsecure())
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer connection.Close()
-
-	client := orderspb.NewOrderServiceClient(connection)
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/swagger.json", func(writer http.ResponseWriter, request *http.Request) {
 		writer.Header().Set("Content-Type", "application/json")
-		content, err := os.ReadFile("internal/pb/swagger/orders.swagger.json")
-		if err != nil {
-			http.Error(writer, err.Error(), http.StatusNotFound)
-			return
-		}
-		writer.Write(content)
+		http.ServeFile(writer, request, "internal/pb/swagger/orders/orders.swagger.json")
 	})
 
-	mux.HandleFunc("/orders", func(writer http.ResponseWriter, request *http.Request) {
-		if request.Method != http.MethodPost {
-			http.Error(writer, "method not allowed", http.StatusMethodNotAllowed)
-			return
-		}
-
-		var requestBody orderspb.CreateOrderRequest
-		if err := json.NewDecoder(request.Body).Decode(&requestBody); err != nil {
-			http.Error(writer, err.Error(), http.StatusBadRequest)
-			return
-		}
-
-		response, err := client.CreateOrder(context.Background(), &requestBody)
-		if err != nil {
-			http.Error(writer, err.Error(), http.StatusConflict)
-			return
-		}
-		writeJSON(writer, http.StatusOK, response)
-	})
-
-	mux.HandleFunc("/orders/", func(writer http.ResponseWriter, request *http.Request) {
-		orderID, err := strconv.ParseUint(request.URL.Path[len("/orders/"):], 10, 64)
-		if err != nil {
-			http.Error(writer, "некорректный order_id", http.StatusBadRequest)
-			return
-		}
-
-		response, err := client.GetOrder(context.Background(), &orderspb.GetOrderRequest{OrderId: orderID})
-		if err != nil {
-			http.Error(writer, err.Error(), http.StatusNotFound)
-			return
-		}
-		writeJSON(writer, http.StatusOK, response)
-	})
+	gatewayMux := runtime.NewServeMux()
+	options := []grpc.DialOption{
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	}
+	if err := orderspb.RegisterOrderServiceHandlerFromEndpoint(
+		context.Background(),
+		gatewayMux,
+		grpcAddress,
+		options,
+	); err != nil {
+		log.Fatal(err)
+	}
+	mux.Handle("/", gatewayMux)
 
 	log.Printf("Order HTTP gateway listening on %s", address)
 	log.Fatal(http.ListenAndServe(address, mux))
-}
-
-func writeJSON(writer http.ResponseWriter, status int, value interface{}) {
-	writer.Header().Set("Content-Type", "application/json")
-	writer.WriteHeader(status)
-	if err := json.NewEncoder(writer).Encode(value); err != nil {
-		log.Printf("ошибка записи HTTP ответа: %v", err)
-	}
 }

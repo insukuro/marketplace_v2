@@ -3,7 +3,7 @@ package inventory
 import (
 	"context"
 
-	"github.com/Domenick1991/marketplace_v2/internal/pb/inventory"
+	"github.com/insukuro/marketplace_v2/internal/pb/inventory"
 )
 
 // GRPCServer реализует контракты InventoryService через gRPC.

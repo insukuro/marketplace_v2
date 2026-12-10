@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package marketplace.inventory.v1;
 
-option go_package = "github.com/Domenick1991/marketplace_v2/internal/pb/inventory";
+option go_package = "github.com/insukuro/marketplace_v2/internal/pb/inventory";
 
 import "google/api/annotations.proto";
 

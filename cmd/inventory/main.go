@@ -2,18 +2,18 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"log"
 	"net"
 	"net/http"
 	"os"
-	"strconv"
 
-	"github.com/Domenick1991/marketplace_v2/config"
-	"github.com/Domenick1991/marketplace_v2/internal/inventory"
-	inventorypb "github.com/Domenick1991/marketplace_v2/internal/pb/inventory"
+	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
+	"github.com/insukuro/marketplace_v2/config"
+	"github.com/insukuro/marketplace_v2/internal/inventory"
+	inventorypb "github.com/insukuro/marketplace_v2/internal/pb/inventory"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 func main() {
@@ -57,85 +57,29 @@ func runGRPC(address string, server *inventory.GRPCServer) {
 	}
 }
 
-// runGateway принимает HTTP-запросы и вызывает InventoryService через gRPC.
+// runGateway использует штатный gRPC-Gateway для HTTP-маршрутов InventoryService.
 func runGateway(address string, grpcAddress string) {
-	connection, err := grpc.Dial(grpcAddress, grpc.WithInsecure())
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer connection.Close()
-
-	client := inventorypb.NewInventoryServiceClient(connection)
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/swagger.json", func(writer http.ResponseWriter, request *http.Request) {
 		writer.Header().Set("Content-Type", "application/json")
-		content, err := os.ReadFile("internal/pb/swagger/inventory.swagger.json")
-		if err != nil {
-			http.Error(writer, err.Error(), http.StatusNotFound)
-			return
-		}
-		writer.Write(content)
+		http.ServeFile(writer, request, "internal/pb/swagger/inventory/inventory.swagger.json")
 	})
 
-	mux.HandleFunc("/inventory/items", func(writer http.ResponseWriter, request *http.Request) {
-		if request.Method != http.MethodPost {
-			http.Error(writer, "method not allowed", http.StatusMethodNotAllowed)
-			return
-		}
-
-		var requestBody inventorypb.UpsertItemRequest
-		if err := json.NewDecoder(request.Body).Decode(&requestBody); err != nil {
-			http.Error(writer, err.Error(), http.StatusBadRequest)
-			return
-		}
-
-		response, err := client.UpsertItem(context.Background(), &requestBody)
-		if err != nil {
-			http.Error(writer, err.Error(), http.StatusBadRequest)
-			return
-		}
-		writeJSON(writer, http.StatusOK, response)
-	})
-
-	mux.HandleFunc("/inventory/items/", func(writer http.ResponseWriter, request *http.Request) {
-		itemID, err := strconv.ParseUint(request.URL.Path[len("/inventory/items/"):], 10, 64)
-		if err != nil {
-			http.Error(writer, "некорректный item_id", http.StatusBadRequest)
-			return
-		}
-
-		response, err := client.GetItem(context.Background(), &inventorypb.GetItemRequest{ItemId: itemID})
-		if err != nil {
-			http.Error(writer, err.Error(), http.StatusNotFound)
-			return
-		}
-		writeJSON(writer, http.StatusOK, response)
-	})
-
-	mux.HandleFunc("/inventory/check", func(writer http.ResponseWriter, request *http.Request) {
-		var requestBody inventorypb.CheckStockRequest
-		if err := json.NewDecoder(request.Body).Decode(&requestBody); err != nil {
-			http.Error(writer, err.Error(), http.StatusBadRequest)
-			return
-		}
-
-		response, err := client.CheckStock(context.Background(), &requestBody)
-		if err != nil {
-			http.Error(writer, err.Error(), http.StatusConflict)
-			return
-		}
-		writeJSON(writer, http.StatusOK, response)
-	})
+	gatewayMux := runtime.NewServeMux()
+	options := []grpc.DialOption{
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	}
+	if err := inventorypb.RegisterInventoryServiceHandlerFromEndpoint(
+		context.Background(),
+		gatewayMux,
+		grpcAddress,
+		options,
+	); err != nil {
+		log.Fatal(err)
+	}
+	mux.Handle("/", gatewayMux)
 
 	log.Printf("Inventory HTTP gateway listening on %s", address)
 	log.Fatal(http.ListenAndServe(address, mux))
-}
-
-func writeJSON(writer http.ResponseWriter, status int, value interface{}) {
-	writer.Header().Set("Content-Type", "application/json")
-	writer.WriteHeader(status)
-	if err := json.NewEncoder(writer).Encode(value); err != nil {
-		log.Printf("ошибка записи HTTP ответа: %v", err)
-	}
 }

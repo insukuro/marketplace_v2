@@ -1,12 +1,12 @@
 {
   "swagger": "2.0",
   "info": {
-    "title": "students_api/students.proto",
+    "title": "orders/orders.proto",
     "version": "version not set"
   },
   "tags": [
     {
-      "name": "StudentsService"
+      "name": "OrderService"
     }
   ],
   "consumes": [
@@ -16,14 +16,14 @@
     "application/json"
   ],
   "paths": {
-    "/studentInfo/get-by-ids": {
+    "/orders": {
       "post": {
-        "operationId": "StudentsService_GetStudentInfoByIDs",
+        "operationId": "OrderService_CreateOrder",
         "responses": {
           "200": {
             "description": "A successful response.",
             "schema": {
-              "$ref": "#/definitions/v1GetStudentInfoByIDsResponse"
+              "$ref": "#/definitions/v1CreateOrderResponse"
             }
           },
           "default": {
@@ -39,23 +39,23 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/v1GetStudentInfoByIDsRequest"
+              "$ref": "#/definitions/v1CreateOrderRequest"
             }
           }
         ],
         "tags": [
-          "StudentsService"
+          "OrderService"
         ]
       }
     },
-    "/studentInfo/upsert": {
-      "post": {
-        "operationId": "StudentsService_UpsertStudentInfos",
+    "/orders/{orderId}": {
+      "get": {
+        "operationId": "OrderService_GetOrder",
         "responses": {
           "200": {
             "description": "A successful response.",
             "schema": {
-              "$ref": "#/definitions/v1GetStudentInfoUpsertResponce"
+              "$ref": "#/definitions/v1GetOrderResponse"
             }
           },
           "default": {
@@ -67,16 +67,15 @@
         },
         "parameters": [
           {
-            "name": "body",
-            "in": "body",
+            "name": "orderId",
+            "in": "path",
             "required": true,
-            "schema": {
-              "$ref": "#/definitions/v1GetStudentInfoUpsertRequest"
-            }
+            "type": "string",
+            "format": "uint64"
           }
         ],
         "tags": [
-          "StudentsService"
+          "OrderService"
         ]
       }
     }
@@ -110,76 +109,64 @@
         }
       }
     },
-    "v1GetStudentInfoByIDsRequest": {
+    "v1CreateOrderRequest": {
       "type": "object",
       "properties": {
-        "ids": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "format": "uint64"
-          }
-        }
-      }
-    },
-    "v1GetStudentInfoByIDsResponse": {
-      "type": "object",
-      "properties": {
-        "studentInfos": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "$ref": "#/definitions/v1StudentsInfoModel"
-          }
-        }
-      }
-    },
-    "v1GetStudentInfoUpsertRequest": {
-      "type": "object",
-      "properties": {
-        "students": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "$ref": "#/definitions/v1StudentsUpsertModel"
-          }
-        }
-      }
-    },
-    "v1GetStudentInfoUpsertResponce": {
-      "type": "object"
-    },
-    "v1StudentsInfoModel": {
-      "type": "object",
-      "properties": {
-        "id": {
+        "userId": {
           "type": "string",
           "format": "uint64"
         },
-        "name": {
-          "type": "string"
-        },
-        "email": {
-          "type": "string"
-        },
-        "age": {
+        "itemId": {
           "type": "string",
           "format": "uint64"
+        },
+        "quantity": {
+          "type": "integer",
+          "format": "int32"
         }
       }
     },
-    "v1StudentsUpsertModel": {
+    "v1CreateOrderResponse": {
       "type": "object",
       "properties": {
-        "name": {
-          "type": "string"
-        },
-        "email": {
-          "type": "string"
-        },
-        "age": {
+        "orderId": {
           "type": "string",
           "format": "uint64"
+        },
+        "status": {
+          "type": "string"
+        },
+        "total": {
+          "type": "string",
+          "format": "int64"
+        }
+      }
+    },
+    "v1GetOrderResponse": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "userId": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "itemId": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "quantity": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "total": {
+          "type": "string",
+          "format": "int64"
+        },
+        "status": {
+          "type": "string"
         }
       }
     }

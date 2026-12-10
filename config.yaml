@@ -12,10 +12,6 @@ kafka:
   student_info_upsert_topic_name: "studens_info_upsert"
   student_info_event_topic_name: "order.created"
 
-StudentServiceSettings:
-  minNameLen: 1
-  maxNameLen: 50
-
 OrderServiceSettings:
   httpAddr: ":8080"
   grpcAddr: ":50052"

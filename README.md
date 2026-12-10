@@ -1,5 +1,7 @@
 ## Marketplace v2
 
+Удалённая ветка настроена на `https://github.com/insukuro/marketplace_v2.git`.
+
 Проект содержит два сервиса:
 
 - Order Service — HTTP gateway `8080`, gRPC `50052`;

@@ -3,7 +3,7 @@ package order
 import (
 	"context"
 
-	inventorypb "github.com/Domenick1991/marketplace_v2/internal/pb/inventory"
+	inventorypb "github.com/insukuro/marketplace_v2/internal/pb/inventory"
 	"google.golang.org/grpc"
 )
 

@@ -294,7 +294,7 @@ const file_orders_orders_proto_rawDesc = "" +
 	"\x06status\x18\x06 \x01(\tR\x06status2\x81\x02\n" +
 	"\fOrderService\x12x\n" +
 	"\vCreateOrder\x12).marketplace.orders.v1.CreateOrderRequest\x1a*.marketplace.orders.v1.CreateOrderResponse\"\x12\x82\xd3\xe4\x93\x02\f:\x01*\"\a/orders\x12w\n" +
-	"\bGetOrder\x12&.marketplace.orders.v1.GetOrderRequest\x1a'.marketplace.orders.v1.GetOrderResponse\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/orders/{order_id}B;Z9github.com/Domenick1991/marketplace_v2/internal/pb/ordersb\x06proto3"
+	"\bGetOrder\x12&.marketplace.orders.v1.GetOrderRequest\x1a'.marketplace.orders.v1.GetOrderResponse\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/orders/{order_id}B7Z5github.com/insukuro/marketplace_v2/internal/pb/ordersb\x06proto3"
 
 var (
 	file_orders_orders_proto_rawDescOnce sync.Once

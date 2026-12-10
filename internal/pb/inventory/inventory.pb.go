@@ -407,7 +407,7 @@ const file_inventory_inventory_proto_rawDesc = "" +
 	"CheckStock\x12+.marketplace.inventory.v1.CheckStockRequest\x1a,.marketplace.inventory.v1.CheckStockResponse\"\x1b\x82\xd3\xe4\x93\x02\x15:\x01*\"\x10/inventory/check\x12\x84\x01\n" +
 	"\n" +
 	"UpsertItem\x12+.marketplace.inventory.v1.UpsertItemRequest\x1a,.marketplace.inventory.v1.UpsertItemResponse\"\x1b\x82\xd3\xe4\x93\x02\x15:\x01*\"\x10/inventory/items\x12\x82\x01\n" +
-	"\aGetItem\x12(.marketplace.inventory.v1.GetItemRequest\x1a).marketplace.inventory.v1.GetItemResponse\"\"\x82\xd3\xe4\x93\x02\x1c\x12\x1a/inventory/items/{item_id}B>Z<github.com/Domenick1991/marketplace_v2/internal/pb/inventoryb\x06proto3"
+	"\aGetItem\x12(.marketplace.inventory.v1.GetItemRequest\x1a).marketplace.inventory.v1.GetItemResponse\"\"\x82\xd3\xe4\x93\x02\x1c\x12\x1a/inventory/items/{item_id}B:Z8github.com/insukuro/marketplace_v2/internal/pb/inventoryb\x06proto3"
 
 var (
 	file_inventory_inventory_proto_rawDescOnce sync.Once
