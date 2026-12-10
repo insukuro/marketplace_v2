@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/Domenick1991/students/config"
-	"github.com/Domenick1991/students/internal/storage/pgstorage"
+	"github.com/Domenick1991/marketplace_v2/config"
+	"github.com/Domenick1991/marketplace_v2/internal/storage/pgstorage"
 )
 
 func InitPGStorage(cfg *config.Config) *pgstorage.PGstorage {

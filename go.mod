@@ -1,4 +1,4 @@
-module github.com/Domenick1991/students
+module github.com/Domenick1991/marketplace_v2
 
 go 1.25.0
 

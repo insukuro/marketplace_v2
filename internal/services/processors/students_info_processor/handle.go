@@ -3,7 +3,7 @@ package studentsinfoprocessor
 import (
 	"context"
 
-	"github.com/Domenick1991/students/internal/models"
+	"github.com/Domenick1991/marketplace_v2/internal/models"
 )
 
 func (p *StudentsInfoProcessor) Handle(ctx context.Context, studentsInfo *models.StudentInfo) error {

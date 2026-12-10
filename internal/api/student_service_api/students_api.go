@@ -3,8 +3,8 @@ package student_service_api
 import (
 	"context"
 
-	"github.com/Domenick1991/students/internal/models"
-	"github.com/Domenick1991/students/internal/pb/students_api"
+	"github.com/Domenick1991/marketplace_v2/internal/models"
+	"github.com/Domenick1991/marketplace_v2/internal/pb/students_api"
 )
 
 type studentService interface {

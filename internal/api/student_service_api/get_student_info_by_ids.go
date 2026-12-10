@@ -4,9 +4,9 @@ import (
 	"context"
 	"log"
 
-	"github.com/Domenick1991/students/internal/models"
-	proto_models "github.com/Domenick1991/students/internal/pb/models"
-	"github.com/Domenick1991/students/internal/pb/students_api"
+	"github.com/Domenick1991/marketplace_v2/internal/models"
+	proto_models "github.com/Domenick1991/marketplace_v2/internal/pb/models"
+	"github.com/Domenick1991/marketplace_v2/internal/pb/students_api"
 	"github.com/samber/lo"
 )
 

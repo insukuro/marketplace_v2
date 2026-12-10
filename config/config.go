@@ -8,9 +8,22 @@ import (
 )
 
 type Config struct {
-	Database               DatabaseConfig         `yaml:"database"`
-	Kafka                  KafkaConfig            `yaml:"kafka"`
-	StudentServiceSettings StudentServiceSettings `yaml:"StudentServiceSettings"`
+	Database                 DatabaseConfig           `yaml:"database"`
+	Kafka                    KafkaConfig              `yaml:"kafka"`
+	StudentServiceSettings   StudentServiceSettings   `yaml:"StudentServiceSettings"`
+	OrderServiceSettings     OrderServiceSettings     `yaml:"OrderServiceSettings"`
+	InventoryServiceSettings InventoryServiceSettings `yaml:"InventoryServiceSettings"`
+}
+
+type OrderServiceSettings struct {
+	HTTPAddr          string `yaml:"httpAddr"`
+	GRPCAddr          string `yaml:"grpcAddr"`
+	InventoryGRPCAddr string `yaml:"inventoryGrpcAddr"`
+}
+
+type InventoryServiceSettings struct {
+	HTTPAddr string `yaml:"httpAddr"`
+	GRPCAddr string `yaml:"grpcAddr"`
 }
 
 type DatabaseConfig struct {

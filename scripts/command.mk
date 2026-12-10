@@ -17,3 +17,15 @@ cov:
 .PHONY: mock
 mock:
 	mockery
+
+.PHONY: race
+race:
+	go test -race ./...
+
+.PHONY: run-inventory
+run-inventory:
+	configPath=config.yaml go run ./cmd/inventory
+
+.PHONY: run-order
+run-order:
+	configPath=config.yaml go run ./cmd/order

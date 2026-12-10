@@ -3,9 +3,9 @@ package bootstrap
 import (
 	"fmt"
 
-	"github.com/Domenick1991/students/config"
-	studentsinfoupsertconsumer "github.com/Domenick1991/students/internal/consumer/students_Info_upsert_consumer"
-	studentsinfoprocessor "github.com/Domenick1991/students/internal/services/processors/students_info_processor"
+	"github.com/Domenick1991/marketplace_v2/config"
+	studentsinfoupsertconsumer "github.com/Domenick1991/marketplace_v2/internal/consumer/students_Info_upsert_consumer"
+	studentsinfoprocessor "github.com/Domenick1991/marketplace_v2/internal/services/processors/students_info_processor"
 )
 
 func InitStudentInfoUpsertConsumer(cfg *config.Config, studentsInfoProcessor *studentsinfoprocessor.StudentsInfoProcessor) *studentsinfoupsertconsumer.StudentInfoUpsertConsumer {

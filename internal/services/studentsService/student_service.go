@@ -3,7 +3,7 @@ package studentsService
 import (
 	"context"
 
-	"github.com/Domenick1991/students/internal/models"
+	"github.com/Domenick1991/marketplace_v2/internal/models"
 )
 
 type StudentStorage interface {

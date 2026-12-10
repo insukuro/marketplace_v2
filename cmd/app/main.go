@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/Domenick1991/students/config"
-	"github.com/Domenick1991/students/internal/bootstrap"
+	"github.com/Domenick1991/marketplace_v2/config"
+	"github.com/Domenick1991/marketplace_v2/internal/bootstrap"
 )
 
 func main() {
