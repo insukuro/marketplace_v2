@@ -26,6 +26,11 @@ make run-inventory
 make run-order
 ```
 
+Swagger UI:
+
+- Inventory: `http://localhost:8081/docs/index.html`
+- Order: `http://localhost:8080/docs/index.html`
+
 Проверка гонок:
 
 ```bash

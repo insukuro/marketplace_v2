@@ -13,6 +13,7 @@ import (
 	"github.com/insukuro/marketplace_v2/internal/order"
 	inventorypb "github.com/insukuro/marketplace_v2/internal/pb/inventory"
 	orderspb "github.com/insukuro/marketplace_v2/internal/pb/orders"
+	httpSwagger "github.com/swaggo/http-swagger"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -80,6 +81,9 @@ func runGateway(address string, grpcAddress string) {
 		writer.Header().Set("Content-Type", "application/json")
 		http.ServeFile(writer, request, "internal/pb/swagger/orders/orders.swagger.json")
 	})
+	mux.Handle("/docs/", httpSwagger.Handler(
+		httpSwagger.URL("/swagger.json"),
+	))
 
 	gatewayMux := runtime.NewServeMux()
 	options := []grpc.DialOption{
