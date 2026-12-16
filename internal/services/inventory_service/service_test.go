@@ -1,11 +1,14 @@
-package inventory
+package inventoryservice_test
 
 import (
 	"context"
 	"sync"
 	"testing"
 
+	"github.com/insukuro/marketplace_v2/internal/api/inventory_api"
+	"github.com/insukuro/marketplace_v2/internal/models"
 	inventorypb "github.com/insukuro/marketplace_v2/internal/pb/inventory"
+	"github.com/insukuro/marketplace_v2/internal/services/inventory_service"
 )
 
 type racingStorage struct {
@@ -15,7 +18,7 @@ type racingStorage struct {
 	name     string
 }
 
-func (s *racingStorage) UpsertItem(ctx context.Context, item Item) (uint64, error) {
+func (s *racingStorage) UpsertItem(ctx context.Context, item models.Item) (uint64, error) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	s.quantity = item.Quantity
@@ -24,27 +27,27 @@ func (s *racingStorage) UpsertItem(ctx context.Context, item Item) (uint64, erro
 	return item.ID, nil
 }
 
-func (s *racingStorage) GetItem(ctx context.Context, itemID uint64) (Item, error) {
+func (s *racingStorage) GetItem(ctx context.Context, itemID uint64) (models.Item, error) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	return Item{ID: itemID, Name: s.name, Quantity: s.quantity, Price: s.price}, nil
+	return models.Item{ID: itemID, Name: s.name, Quantity: s.quantity, Price: s.price}, nil
 }
 
-func (s *racingStorage) CheckAndReserve(ctx context.Context, orderID, itemID uint64, quantity int32) (Item, bool, error) {
+func (s *racingStorage) CheckAndReserve(ctx context.Context, orderID, itemID uint64, quantity int32) (models.Item, bool, error) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 
 	if s.quantity < quantity {
-		return Item{ID: itemID, Quantity: s.quantity, Price: s.price}, false, ErrNotEnoughStock
+		return models.Item{ID: itemID, Quantity: s.quantity, Price: s.price}, false, models.ErrNotEnoughStock
 	}
 
 	s.quantity -= quantity
-	return Item{ID: itemID, Quantity: s.quantity, Price: s.price}, true, nil
+	return models.Item{ID: itemID, Quantity: s.quantity, Price: s.price}, true, nil
 }
 
 func TestConcurrentReservationsDoNotOversell(t *testing.T) {
 	storage := &racingStorage{quantity: 1, price: 100}
-	service := NewService(storage)
+	service := inventoryservice.NewService(storage)
 
 	var waitGroup sync.WaitGroup
 	successCount := 0
@@ -75,8 +78,8 @@ func TestConcurrentReservationsDoNotOversell(t *testing.T) {
 
 func TestUpsertItemValidation(t *testing.T) {
 	storage := &racingStorage{}
-	service := NewService(storage)
-	tests := []Item{
+	service := inventoryservice.NewService(storage)
+	tests := []models.Item{
 		{},
 		{ID: 1},
 		{ID: 1, Name: "Товар", Quantity: -1},
@@ -91,9 +94,9 @@ func TestUpsertItemValidation(t *testing.T) {
 
 func TestInventoryServiceMethods(t *testing.T) {
 	storage := &racingStorage{quantity: 5, price: 300}
-	service := NewService(storage)
+	service := inventoryservice.NewService(storage)
 
-	id, err := service.UpsertItem(context.Background(), Item{ID: 10, Name: "Сыр", Quantity: 5, Price: 300})
+	id, err := service.UpsertItem(context.Background(), models.Item{ID: 10, Name: "Сыр", Quantity: 5, Price: 300})
 	if err != nil || id != 10 {
 		t.Fatalf("ошибка сохранения товара: id=%d err=%v", id, err)
 	}
@@ -121,7 +124,7 @@ func TestInventoryServiceMethods(t *testing.T) {
 
 func TestInventoryGRPCServer(t *testing.T) {
 	storage := &racingStorage{quantity: 5, price: 300}
-	server := NewGRPCServer(NewService(storage))
+	server := inventoryapi.NewGRPCServer(inventoryservice.NewService(storage))
 
 	upserted, err := server.UpsertItem(context.Background(), &inventorypb.UpsertItemRequest{
 		ItemId: 10, Name: "Сыр", Quantity: 5, Price: 300,

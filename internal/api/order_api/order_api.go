@@ -1,23 +1,21 @@
-package order
+package orderapi
 
 import (
 	"context"
 
 	"github.com/insukuro/marketplace_v2/internal/pb/orders"
+	"github.com/insukuro/marketplace_v2/internal/services/order_service"
 )
 
-// GRPCServer реализует контракты OrderService.
 type GRPCServer struct {
 	orders.UnimplementedOrderServiceServer
-	service *Service
+	service *orderservice.Service
 }
 
-// NewGRPCServer создаёт gRPC адаптер для сервиса заказов.
-func NewGRPCServer(service *Service) *GRPCServer {
+func NewGRPCServer(service *orderservice.Service) *GRPCServer {
 	return &GRPCServer{service: service}
 }
 
-// CreateOrder создаёт и подтверждает заказ.
 func (s *GRPCServer) CreateOrder(ctx context.Context, request *orders.CreateOrderRequest) (*orders.CreateOrderResponse, error) {
 	order, err := s.service.Create(ctx, request.UserId, request.ItemId, request.Quantity)
 	if err != nil {
@@ -31,7 +29,6 @@ func (s *GRPCServer) CreateOrder(ctx context.Context, request *orders.CreateOrde
 	}, nil
 }
 
-// GetOrder возвращает сохранённый заказ.
 func (s *GRPCServer) GetOrder(ctx context.Context, request *orders.GetOrderRequest) (*orders.GetOrderResponse, error) {
 	order, err := s.service.Get(ctx, request.OrderId)
 	if err != nil {

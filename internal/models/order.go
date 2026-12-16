@@ -1,4 +1,4 @@
-package order
+package models
 
 type Order struct {
 	ID        uint64

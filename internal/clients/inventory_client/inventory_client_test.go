@@ -1,4 +1,4 @@
-package order
+package inventoryclient
 
 import (
 	"context"

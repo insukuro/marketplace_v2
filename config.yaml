@@ -9,8 +9,7 @@ database:
 kafka:
   host: "localhost"
   port: 9092
-  student_info_upsert_topic_name: "studens_info_upsert"
-  student_info_event_topic_name: "order.created"
+  order_created_topic: "order.created"
 
 OrderServiceSettings:
   httpAddr: ":8080"
@@ -20,8 +19,3 @@ OrderServiceSettings:
 InventoryServiceSettings:
   httpAddr: ":8081"
   grpcAddr: ":50051"
-
-GroupServiceSettings:
-  httpAddr: ""
-  maxNameLen: ""
-  

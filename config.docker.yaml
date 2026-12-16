@@ -9,8 +9,7 @@ database:
 kafka:
   host: "kafka"
   port: 9094
-  student_info_upsert_topic_name: "studens_info_upsert"
-  student_info_event_topic_name: "order.created"
+  order_created_topic: "order.created"
 
 OrderServiceSettings:
   httpAddr: ":8080"

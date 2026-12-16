@@ -1,10 +1,11 @@
-package order
+package pgstorage
 
 import (
 	"context"
 	"errors"
 	"testing"
 
+	"github.com/insukuro/marketplace_v2/internal/models"
 	pgxmock "github.com/pashagolub/pgxmock/v4"
 )
 
@@ -14,7 +15,7 @@ func TestOrderStorageMethods(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer mock.Close()
-	storage := &Storage{db: mock}
+	storage := &OrderStorage{db: mock}
 
 	mock.ExpectExec("CREATE TABLE IF NOT EXISTS orders").WillReturnResult(pgxmock.NewResult("CREATE", 0))
 	if err := storage.initTable(context.Background()); err != nil {
@@ -23,7 +24,7 @@ func TestOrderStorageMethods(t *testing.T) {
 
 	mock.ExpectQuery("INSERT INTO orders").WithArgs(uint64(2), uint64(3), int32(4), int64(1000), "confirmed").
 		WillReturnRows(pgxmock.NewRows([]string{"id", "created_at"}).AddRow(uint64(1), "2026-12-11"))
-	created, err := storage.Create(context.Background(), Order{
+	created, err := storage.Create(context.Background(), models.Order{
 		UserID: 2, ItemID: 3, Quantity: 4, Total: 1000, Status: "confirmed",
 	})
 	if err != nil || created.ID != 1 || created.CreatedAt != "2026-12-11" {
@@ -55,12 +56,12 @@ func TestOrderStorageErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer mock.Close()
-	storage := &Storage{db: mock}
+	storage := &OrderStorage{db: mock}
 
 	mock.ExpectQuery("INSERT INTO orders").WithArgs(
 		uint64(0), uint64(0), int32(0), int64(0), "",
 	).WillReturnError(errors.New("create failed"))
-	if _, err := storage.Create(context.Background(), Order{}); err == nil {
+	if _, err := storage.Create(context.Background(), models.Order{}); err == nil {
 		t.Fatal("ожидалась ошибка Create")
 	}
 

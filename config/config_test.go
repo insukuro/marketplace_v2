@@ -17,7 +17,7 @@ database:
 kafka:
   host: kafka
   port: 9094
-  student_info_event_topic_name: order.created
+  order_created_topic: order.created
 OrderServiceSettings:
   httpAddr: ":8080"
   grpcAddr: ":50052"
@@ -34,7 +34,7 @@ InventoryServiceSettings:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Database.Host != "postgres" || cfg.Kafka.Port != 9094 {
+	if cfg.Database.Host != "postgres" || cfg.Kafka.Port != 9094 || cfg.Kafka.OrderCreatedTopic != "order.created" {
 		t.Fatalf("unexpected config: %+v", cfg)
 	}
 	if cfg.OrderServiceSettings.InventoryGRPCAddr != "inventory:50051" {

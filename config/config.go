@@ -35,10 +35,9 @@ type DatabaseConfig struct {
 }
 
 type KafkaConfig struct {
-	Host                       string `yaml:"host"`
-	Port                       int    `yaml:"port"`
-	StudentInfoUpsertTopicName string `yaml:"student_info_upsert_topic_name"`
-	StudentInfoEventTopicName  string `yaml:"student_info_event_topic_name"`
+	Host              string `yaml:"host"`
+	Port              int    `yaml:"port"`
+	OrderCreatedTopic string `yaml:"order_created_topic"`
 }
 
 func LoadConfig(filename string) (*Config, error) {

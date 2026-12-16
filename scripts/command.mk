@@ -24,8 +24,8 @@ race:
 
 .PHONY: run-inventory
 run-inventory:
-	configPath=config.yaml go run ./cmd/inventory
+	configPath=config.yaml go run ./cmd/inventory_app
 
 .PHONY: run-order
 run-order:
-	configPath=config.yaml go run ./cmd/order
+	configPath=config.yaml go run ./cmd/order_app

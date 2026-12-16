@@ -1,46 +1,33 @@
-package order
+package pgstorage
 
 import (
 	"context"
-	"errors"
 
+	"github.com/insukuro/marketplace_v2/internal/models"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-type Storage struct {
+type OrderStorage struct {
 	db orderDatabase
 }
 
 type orderDatabase interface {
 	Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-	Close()
 }
 
-// NewStorage создаёт пул PostgreSQL и таблицу заказов.
-func NewStorage(connectionString string) (*Storage, error) {
-	config, err := pgxpool.ParseConfig(connectionString)
-	if err != nil {
-		return nil, err
-	}
-
-	db, err := pgxpool.NewWithConfig(context.Background(), config)
-	if err != nil {
-		return nil, err
-	}
-
-	storage := &Storage{db: db}
+func NewOrderStorage(db *pgxpool.Pool) (*OrderStorage, error) {
+	storage := &OrderStorage{db: db}
 	if err := storage.initTable(context.Background()); err != nil {
-		db.Close()
 		return nil, err
 	}
 
 	return storage, nil
 }
 
-func (s *Storage) initTable(ctx context.Context) error {
+func (s *OrderStorage) initTable(ctx context.Context) error {
 	const query = `
 		CREATE TABLE IF NOT EXISTS orders (
 			id BIGSERIAL PRIMARY KEY,
@@ -56,8 +43,7 @@ func (s *Storage) initTable(ctx context.Context) error {
 	return err
 }
 
-// Create сохраняет подтверждённый заказ.
-func (s *Storage) Create(ctx context.Context, order Order) (Order, error) {
+func (s *OrderStorage) Create(ctx context.Context, order models.Order) (models.Order, error) {
 	const query = `
 		INSERT INTO orders (user_id, item_id, qty, total, status)
 		VALUES ($1, $2, $3, $4, $5)
@@ -74,21 +60,20 @@ func (s *Storage) Create(ctx context.Context, order Order) (Order, error) {
 		order.Status,
 	).Scan(&order.ID, &createdAt)
 	if err != nil {
-		return Order{}, err
+		return models.Order{}, err
 	}
 
 	order.CreatedAt = createdAt
 	return order, nil
 }
 
-// Get читает заказ по идентификатору.
-func (s *Storage) Get(ctx context.Context, orderID uint64) (Order, error) {
+func (s *OrderStorage) Get(ctx context.Context, orderID uint64) (models.Order, error) {
 	const query = `
 		SELECT id, user_id, item_id, qty, total, status
 		FROM orders
 		WHERE id = $1`
 
-	var order Order
+	var order models.Order
 	err := s.db.QueryRow(ctx, query, orderID).Scan(
 		&order.ID,
 		&order.UserID,
@@ -98,18 +83,15 @@ func (s *Storage) Get(ctx context.Context, orderID uint64) (Order, error) {
 		&order.Status,
 	)
 	if err != nil {
-		return Order{}, err
+		return models.Order{}, err
 	}
 
 	return order, nil
 }
 
-// Confirm сохраняет итоговую сумму и подтверждённый статус заказа.
-func (s *Storage) Confirm(ctx context.Context, orderID uint64, total int64) error {
+func (s *OrderStorage) Confirm(ctx context.Context, orderID uint64, total int64) error {
 	const query = `UPDATE orders SET total = $1, status = 'confirmed' WHERE id = $2`
 
 	_, err := s.db.Exec(ctx, query, total, orderID)
 	return err
 }
-
-var ErrOrderNotFound = errors.New("заказ не найден")

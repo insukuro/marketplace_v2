@@ -12,7 +12,7 @@ services:
       - "8081:8081"
       - "50051:50051"
     networks:
-      - students-net
+      - marketplace-net
 
   order-service:
     build:
@@ -31,23 +31,7 @@ services:
       - "8080:8080"
       - "50052:50052"
     networks:
-      - students-net
-
-  redis:
-    image: redis:7-alpine
-    container_name: redis
-    restart: unless-stopped
-    ports:
-      - "6379:6379"
-    volumes:
-      - redis_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 3
-    networks:
-    - students-net
+      - marketplace-net
 
   postgres:
     image: postgres:15-alpine
@@ -67,7 +51,7 @@ services:
       timeout: 3s
       retries: 3
     networks:
-    - students-net
+    - marketplace-net
 
   kafka:
     image: apache/kafka:latest
@@ -92,7 +76,7 @@ services:
     volumes:
       - kafka_data:/kafka/kraft-combined-logs
     networks:
-      - students-net
+      - marketplace-net
 
   kafka-ui:
     image: provectuslabs/kafka-ui:latest
@@ -106,15 +90,13 @@ services:
       - KAFKA_CLUSTERS_0_NAME=kraft
       - KAFKA_UI_AUTH_ENABLED=false
     networks:
-      - students-net
+      - marketplace-net
 
 volumes:
-  redis_data:
   postgres_data:
-  zookeeper_data:
   kafka_data:
 
 networks:
-  students-net:
-    name: students-net
+  marketplace-net:
+    name: marketplace-net
     driver: bridge

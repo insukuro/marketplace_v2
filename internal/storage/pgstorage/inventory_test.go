@@ -1,10 +1,11 @@
-package inventory
+package pgstorage
 
 import (
 	"context"
 	"errors"
 	"testing"
 
+	"github.com/insukuro/marketplace_v2/internal/models"
 	"github.com/jackc/pgx/v5"
 	pgxmock "github.com/pashagolub/pgxmock/v4"
 )
@@ -15,7 +16,7 @@ func TestInventoryStorageMethods(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer mock.Close()
-	storage := &Storage{db: mock}
+	storage := &InventoryStorage{db: mock}
 
 	mock.ExpectExec("CREATE TABLE IF NOT EXISTS items").WillReturnResult(pgxmock.NewResult("CREATE", 0))
 	if err := storage.initTables(context.Background()); err != nil {
@@ -24,7 +25,7 @@ func TestInventoryStorageMethods(t *testing.T) {
 
 	mock.ExpectQuery("INSERT INTO items").WithArgs(uint64(1), "Товар", int32(5), int64(300)).
 		WillReturnRows(pgxmock.NewRows([]string{"id"}).AddRow(uint64(1)))
-	id, err := storage.UpsertItem(context.Background(), Item{ID: 1, Name: "Товар", Quantity: 5, Price: 300})
+	id, err := storage.UpsertItem(context.Background(), models.Item{ID: 1, Name: "Товар", Quantity: 5, Price: 300})
 	if err != nil || id != 1 {
 		t.Fatalf("UpsertItem: id=%d err=%v", id, err)
 	}
@@ -48,7 +49,7 @@ func TestInventoryStorageErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer mock.Close()
-	storage := &Storage{db: mock}
+	storage := &InventoryStorage{db: mock}
 
 	if _, _, err := storage.CheckAndReserve(context.Background(), 1, 1, 0); err == nil {
 		t.Fatal("ожидалась ошибка quantity")
@@ -61,7 +62,7 @@ func TestInventoryStorageErrors(t *testing.T) {
 
 	mock.ExpectQuery("INSERT INTO items").WithArgs(uint64(1), "Товар", int32(5), int64(300)).
 		WillReturnError(errors.New("upsert failed"))
-	if _, err := storage.UpsertItem(context.Background(), Item{ID: 1, Name: "Товар", Quantity: 5, Price: 300}); err == nil {
+	if _, err := storage.UpsertItem(context.Background(), models.Item{ID: 1, Name: "Товар", Quantity: 5, Price: 300}); err == nil {
 		t.Fatal("ожидалась ошибка UpsertItem")
 	}
 
@@ -83,7 +84,7 @@ func TestInventoryStorageReserveSuccessAndNotEnough(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer mock.Close()
-		storage := &Storage{db: mock}
+		storage := &InventoryStorage{db: mock}
 
 		mock.ExpectBeginTx(pgx.TxOptions{})
 		mock.ExpectQuery("SELECT applied").WithArgs(uint64(10)).
@@ -112,7 +113,7 @@ func TestInventoryStorageReserveSuccessAndNotEnough(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer mock.Close()
-		storage := &Storage{db: mock}
+		storage := &InventoryStorage{db: mock}
 
 		mock.ExpectBeginTx(pgx.TxOptions{})
 		mock.ExpectQuery("SELECT applied").WithArgs(uint64(11)).
@@ -123,7 +124,7 @@ func TestInventoryStorageReserveSuccessAndNotEnough(t *testing.T) {
 		mock.ExpectRollback()
 
 		item, available, err := storage.CheckAndReserve(context.Background(), 11, 1, 2)
-		if !errors.Is(err, ErrNotEnoughStock) || available || item.Quantity != 1 {
+		if !errors.Is(err, models.ErrNotEnoughStock) || available || item.Quantity != 1 {
 			t.Fatalf("not enough: %+v available=%v err=%v", item, available, err)
 		}
 		if err := mock.ExpectationsWereMet(); err != nil {
