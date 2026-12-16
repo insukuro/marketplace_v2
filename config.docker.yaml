@@ -1,0 +1,22 @@
+database:
+  host: "postgres"
+  port: 5432
+  username: "admin"
+  password: "admin"
+  name: "marketplace"
+  ssl_mode: "disable"
+
+kafka:
+  host: "kafka"
+  port: 9094
+  student_info_upsert_topic_name: "studens_info_upsert"
+  student_info_event_topic_name: "order.created"
+
+OrderServiceSettings:
+  httpAddr: ":8080"
+  grpcAddr: ":50052"
+  inventoryGrpcAddr: "inventory-service:50051"
+
+InventoryServiceSettings:
+  httpAddr: ":8081"
+  grpcAddr: ":50051"

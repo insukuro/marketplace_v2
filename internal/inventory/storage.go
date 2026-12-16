@@ -6,13 +6,21 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 var ErrNotEnoughStock = errors.New("недостаточно товара на складе")
 
 type Storage struct {
-	db *pgxpool.Pool
+	db inventoryDatabase
+}
+
+type inventoryDatabase interface {
+	Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+	BeginTx(ctx context.Context, txOptions pgx.TxOptions) (pgx.Tx, error)
+	Close()
 }
 
 // NewStorage создаёт пул PostgreSQL и таблицы остатков.

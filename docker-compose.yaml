@@ -1,6 +1,38 @@
-version: '3.8'
-
 services:
+  inventory-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.inventory
+    container_name: marketplace-inventory-service-1
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8081:8081"
+      - "50051:50051"
+    networks:
+      - students-net
+
+  order-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.order
+    container_name: marketplace-order-service-1
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      inventory-service:
+        condition: service_started
+    ports:
+      - "8080:8080"
+      - "50052:50052"
+    networks:
+      - students-net
+
   redis:
     image: redis:7-alpine
     container_name: redis
@@ -40,6 +72,7 @@ services:
   kafka:
     image: apache/kafka:latest
     container_name: kafka
+    user: "0:0"
     environment:
       - CLUSTER_ID=5L6g3nShT-eMCtK--X86sw  # Фиксированный кластер ID
       - KAFKA_NODE_ID=1
@@ -67,7 +100,7 @@ services:
     depends_on:
       - kafka
     ports:
-      - "8081:8080"
+      - "8082:8080"
     environment:
       - KAFKA_CLUSTERS_0_BOOTSTRAP_SERVERS=kafka:9094  # Используем внутренний порт
       - KAFKA_CLUSTERS_0_NAME=kraft
