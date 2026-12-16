@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/insukuro/marketplace_v2/internal/models"
 	pgxmock "github.com/pashagolub/pgxmock/v4"
@@ -22,12 +23,13 @@ func TestOrderStorageMethods(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	createdAt := time.Now().UTC()
 	mock.ExpectQuery("INSERT INTO orders").WithArgs(uint64(2), uint64(3), int32(4), int64(1000), "confirmed").
-		WillReturnRows(pgxmock.NewRows([]string{"id", "created_at"}).AddRow(uint64(1), "2026-12-11"))
+		WillReturnRows(pgxmock.NewRows([]string{"id", "created_at"}).AddRow(uint64(1), createdAt))
 	created, err := storage.Create(context.Background(), models.Order{
 		UserID: 2, ItemID: 3, Quantity: 4, Total: 1000, Status: "confirmed",
 	})
-	if err != nil || created.ID != 1 || created.CreatedAt != "2026-12-11" {
+	if err != nil || created.ID != 1 || !created.CreatedAt.Equal(createdAt) {
 		t.Fatalf("Create: %+v err=%v", created, err)
 	}
 

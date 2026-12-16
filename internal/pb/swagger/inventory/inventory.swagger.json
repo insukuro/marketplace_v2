@@ -110,6 +110,37 @@
           "InventoryService"
         ]
       }
+    },
+    "/inventory/items/{itemId}/sales": {
+      "get": {
+        "operationId": "InventoryService_GetSales",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetSalesResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "uint64"
+          }
+        ],
+        "tags": [
+          "InventoryService"
+        ]
+      }
     }
   },
   "definitions": {
@@ -193,6 +224,23 @@
           "format": "int32"
         },
         "price": {
+          "type": "string",
+          "format": "int64"
+        }
+      }
+    },
+    "v1GetSalesResponse": {
+      "type": "object",
+      "properties": {
+        "orders": {
+          "type": "string",
+          "format": "int64"
+        },
+        "quantity": {
+          "type": "string",
+          "format": "int64"
+        },
+        "revenue": {
           "type": "string",
           "format": "int64"
         }

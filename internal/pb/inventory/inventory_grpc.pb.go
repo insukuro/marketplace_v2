@@ -19,6 +19,7 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
+	InventoryService_GetSales_FullMethodName   = "/marketplace.inventory.v1.InventoryService/GetSales"
 	InventoryService_CheckStock_FullMethodName = "/marketplace.inventory.v1.InventoryService/CheckStock"
 	InventoryService_UpsertItem_FullMethodName = "/marketplace.inventory.v1.InventoryService/UpsertItem"
 	InventoryService_GetItem_FullMethodName    = "/marketplace.inventory.v1.InventoryService/GetItem"
@@ -28,6 +29,7 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type InventoryServiceClient interface {
+	GetSales(ctx context.Context, in *GetItemRequest, opts ...grpc.CallOption) (*GetSalesResponse, error)
 	CheckStock(ctx context.Context, in *CheckStockRequest, opts ...grpc.CallOption) (*CheckStockResponse, error)
 	UpsertItem(ctx context.Context, in *UpsertItemRequest, opts ...grpc.CallOption) (*UpsertItemResponse, error)
 	GetItem(ctx context.Context, in *GetItemRequest, opts ...grpc.CallOption) (*GetItemResponse, error)
@@ -39,6 +41,16 @@ type inventoryServiceClient struct {
 
 func NewInventoryServiceClient(cc grpc.ClientConnInterface) InventoryServiceClient {
 	return &inventoryServiceClient{cc}
+}
+
+func (c *inventoryServiceClient) GetSales(ctx context.Context, in *GetItemRequest, opts ...grpc.CallOption) (*GetSalesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetSalesResponse)
+	err := c.cc.Invoke(ctx, InventoryService_GetSales_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *inventoryServiceClient) CheckStock(ctx context.Context, in *CheckStockRequest, opts ...grpc.CallOption) (*CheckStockResponse, error) {
@@ -75,6 +87,7 @@ func (c *inventoryServiceClient) GetItem(ctx context.Context, in *GetItemRequest
 // All implementations must embed UnimplementedInventoryServiceServer
 // for forward compatibility.
 type InventoryServiceServer interface {
+	GetSales(context.Context, *GetItemRequest) (*GetSalesResponse, error)
 	CheckStock(context.Context, *CheckStockRequest) (*CheckStockResponse, error)
 	UpsertItem(context.Context, *UpsertItemRequest) (*UpsertItemResponse, error)
 	GetItem(context.Context, *GetItemRequest) (*GetItemResponse, error)
@@ -88,6 +101,9 @@ type InventoryServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedInventoryServiceServer struct{}
 
+func (UnimplementedInventoryServiceServer) GetSales(context.Context, *GetItemRequest) (*GetSalesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetSales not implemented")
+}
 func (UnimplementedInventoryServiceServer) CheckStock(context.Context, *CheckStockRequest) (*CheckStockResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CheckStock not implemented")
 }
@@ -116,6 +132,24 @@ func RegisterInventoryServiceServer(s grpc.ServiceRegistrar, srv InventoryServic
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&InventoryService_ServiceDesc, srv)
+}
+
+func _InventoryService_GetSales_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetItemRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InventoryServiceServer).GetSales(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InventoryService_GetSales_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InventoryServiceServer).GetSales(ctx, req.(*GetItemRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _InventoryService_CheckStock_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -179,6 +213,10 @@ var InventoryService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "marketplace.inventory.v1.InventoryService",
 	HandlerType: (*InventoryServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "GetSales",
+			Handler:    _InventoryService_GetSales_Handler,
+		},
 		{
 			MethodName: "CheckStock",
 			Handler:    _InventoryService_CheckStock_Handler,

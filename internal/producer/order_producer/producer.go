@@ -13,8 +13,9 @@ type KafkaPublisher struct {
 func NewKafkaPublisher(brokers []string, topic string) *KafkaPublisher {
 	return &KafkaPublisher{
 		writer: &kafka.Writer{
-			Addr:  kafka.TCP(brokers...),
-			Topic: topic,
+			Addr:                   kafka.TCP(brokers...),
+			Topic:                  topic,
+			AllowAutoTopicCreation: true,
 		},
 	}
 }

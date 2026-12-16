@@ -49,7 +49,6 @@ func (s *OrderStorage) Create(ctx context.Context, order models.Order) (models.O
 		VALUES ($1, $2, $3, $4, $5)
 		RETURNING id, created_at`
 
-	var createdAt string
 	err := s.db.QueryRow(
 		ctx,
 		query,
@@ -58,12 +57,11 @@ func (s *OrderStorage) Create(ctx context.Context, order models.Order) (models.O
 		order.Quantity,
 		order.Total,
 		order.Status,
-	).Scan(&order.ID, &createdAt)
+	).Scan(&order.ID, &order.CreatedAt)
 	if err != nil {
 		return models.Order{}, err
 	}
 
-	order.CreatedAt = createdAt
 	return order, nil
 }
 

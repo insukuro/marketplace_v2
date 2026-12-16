@@ -6,6 +6,19 @@ generate-api:
 up:
 	docker compose up -d --build
 
+.PHONY: up-local
+up-local:
+	@set -eu; \
+	dest=$$(mktemp -d); \
+	trap 'rm -r "$$dest"' EXIT; \
+	cp config.docker.yaml "$$dest/"; \
+	cp -R internal/pb/swagger "$$dest/"; \
+	for app in inventory order; do \
+		CGO_ENABLED=0 GOOS=linux GOPROXY=off go build -o "$$dest/service" "./cmd/$${app}_app"; \
+		docker build -f Dockerfile.local -t "marketplace-$$app-service" "$$dest"; \
+	done
+	docker compose -p marketplace up -d --no-build
+
 .PHONY: down
 down:
 	docker compose down

@@ -2,6 +2,7 @@ package orderservice
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -76,12 +77,12 @@ func (s *Service) Create(ctx context.Context, userID, itemID uint64, quantity in
 		return models.Order{}, err
 	}
 
-	value := []byte(fmt.Sprintf(`{"order_id":%d,"item_id":%d,"quantity":%d,"total":%d}`,
-		draft.ID,
-		draft.ItemID,
-		draft.Quantity,
-		draft.Total,
-	))
+	value, err := json.Marshal(models.OrderCreated{
+		OrderID: draft.ID, ItemID: draft.ItemID, Quantity: draft.Quantity, Total: draft.Total,
+	})
+	if err != nil {
+		return models.Order{}, err
+	}
 	if err := s.publisher.Publish(ctx, []byte(fmt.Sprintf("%d", draft.ID)), value); err != nil {
 		return models.Order{}, err
 	}

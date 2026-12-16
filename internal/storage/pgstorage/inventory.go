@@ -41,7 +41,14 @@ func (s *InventoryStorage) initTables(ctx context.Context) error {
 		CREATE TABLE IF NOT EXISTS processed_orders (
 			order_id BIGINT PRIMARY KEY,
 			applied BOOLEAN NOT NULL DEFAULT FALSE
-		);`
+		);
+		CREATE TABLE IF NOT EXISTS order_sales (
+			order_id BIGINT PRIMARY KEY,
+			item_id BIGINT NOT NULL,
+			qty INT NOT NULL,
+			total BIGINT NOT NULL
+		);
+		CREATE INDEX IF NOT EXISTS order_sales_item_idx ON order_sales (item_id);`
 
 	_, err := s.db.Exec(ctx, query)
 	return err

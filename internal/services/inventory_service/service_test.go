@@ -12,10 +12,24 @@ import (
 )
 
 type racingStorage struct {
+	sales    models.Sales
 	mutex    sync.Mutex
 	quantity int32
 	price    int64
 	name     string
+}
+
+func (s *racingStorage) GetSales(context.Context, uint64) (models.Sales, error) {
+	return s.sales, nil
+}
+
+func TestGetSales(t *testing.T) {
+	storage := &racingStorage{sales: models.Sales{Orders: 1, Quantity: 3, Revenue: 9000}}
+	server := inventoryapi.NewGRPCServer(inventoryservice.NewService(storage))
+	result, err := server.GetSales(context.Background(), &inventorypb.GetItemRequest{ItemId: 1})
+	if err != nil || result.Orders != 1 || result.Quantity != 3 || result.Revenue != 9000 {
+		t.Fatalf("GetSales: %v, %v", result, err)
+	}
 }
 
 func (s *racingStorage) UpsertItem(ctx context.Context, item models.Item) (uint64, error) {

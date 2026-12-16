@@ -17,6 +17,16 @@ func NewGRPCServer(service *inventoryservice.Service) *GRPCServer {
 	return &GRPCServer{service: service}
 }
 
+func (s *GRPCServer) GetSales(ctx context.Context, request *inventory.GetItemRequest) (*inventory.GetSalesResponse, error) {
+	sales, err := s.service.GetSales(ctx, request.ItemId)
+	if err != nil {
+		return nil, err
+	}
+	return &inventory.GetSalesResponse{
+		Orders: sales.Orders, Quantity: sales.Quantity, Revenue: sales.Revenue,
+	}, nil
+}
+
 func (s *GRPCServer) CheckStock(ctx context.Context, request *inventory.CheckStockRequest) (*inventory.CheckStockResponse, error) {
 	item, available, err := s.service.CheckAndReserve(
 		ctx,

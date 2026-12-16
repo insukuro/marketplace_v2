@@ -1,6 +1,7 @@
 package bootstrap
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/insukuro/marketplace_v2/config"
@@ -43,7 +44,7 @@ func RunOrder(cfg *config.Config) error {
 	server := grpc.NewServer()
 	orders.RegisterOrderServiceServer(server, orderapi.NewGRPCServer(service))
 
-	return serve(server, settings.GRPCAddr, settings.HTTPAddr,
+	return serve(context.Background(), server, settings.GRPCAddr, settings.HTTPAddr,
 		"internal/pb/swagger/orders/orders.swagger.json",
 		orders.RegisterOrderServiceHandlerFromEndpoint)
 }

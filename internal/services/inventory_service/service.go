@@ -8,9 +8,17 @@ import (
 )
 
 type Storage interface {
+	GetSales(ctx context.Context, itemID uint64) (models.Sales, error)
 	UpsertItem(ctx context.Context, item models.Item) (uint64, error)
 	GetItem(ctx context.Context, itemID uint64) (models.Item, error)
 	CheckAndReserve(ctx context.Context, orderID, itemID uint64, quantity int32) (models.Item, bool, error)
+}
+
+func (s *Service) GetSales(ctx context.Context, itemID uint64) (models.Sales, error) {
+	if itemID == 0 {
+		return models.Sales{}, fmt.Errorf("item_id обязателен")
+	}
+	return s.storage.GetSales(ctx, itemID)
 }
 
 type Service struct {

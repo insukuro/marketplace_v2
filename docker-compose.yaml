@@ -4,8 +4,12 @@ services:
       context: .
       dockerfile: Dockerfile.inventory
     container_name: marketplace-inventory-service-1
+    environment:
+      swaggerPath: /app/internal/pb/swagger/inventory/inventory.swagger.json
     restart: unless-stopped
     depends_on:
+      kafka:
+        condition: service_started
       postgres:
         condition: service_healthy
     ports:
@@ -19,6 +23,8 @@ services:
       context: .
       dockerfile: Dockerfile.order
     container_name: marketplace-order-service-1
+    environment:
+      swaggerPath: /app/internal/pb/swagger/orders/orders.swagger.json
     restart: unless-stopped
     depends_on:
       postgres:

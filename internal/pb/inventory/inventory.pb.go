@@ -306,6 +306,66 @@ func (x *GetItemRequest) GetItemId() uint64 {
 	return 0
 }
 
+type GetSalesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Orders        int64                  `protobuf:"varint,1,opt,name=orders,proto3" json:"orders,omitempty"`
+	Quantity      int64                  `protobuf:"varint,2,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	Revenue       int64                  `protobuf:"varint,3,opt,name=revenue,proto3" json:"revenue,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSalesResponse) Reset() {
+	*x = GetSalesResponse{}
+	mi := &file_inventory_inventory_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSalesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSalesResponse) ProtoMessage() {}
+
+func (x *GetSalesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_inventory_inventory_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSalesResponse.ProtoReflect.Descriptor instead.
+func (*GetSalesResponse) Descriptor() ([]byte, []int) {
+	return file_inventory_inventory_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *GetSalesResponse) GetOrders() int64 {
+	if x != nil {
+		return x.Orders
+	}
+	return 0
+}
+
+func (x *GetSalesResponse) GetQuantity() int64 {
+	if x != nil {
+		return x.Quantity
+	}
+	return 0
+}
+
+func (x *GetSalesResponse) GetRevenue() int64 {
+	if x != nil {
+		return x.Revenue
+	}
+	return 0
+}
+
 type GetItemResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ItemId        uint64                 `protobuf:"varint,1,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
@@ -318,7 +378,7 @@ type GetItemResponse struct {
 
 func (x *GetItemResponse) Reset() {
 	*x = GetItemResponse{}
-	mi := &file_inventory_inventory_proto_msgTypes[5]
+	mi := &file_inventory_inventory_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -330,7 +390,7 @@ func (x *GetItemResponse) String() string {
 func (*GetItemResponse) ProtoMessage() {}
 
 func (x *GetItemResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_inventory_inventory_proto_msgTypes[5]
+	mi := &file_inventory_inventory_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -343,7 +403,7 @@ func (x *GetItemResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetItemResponse.ProtoReflect.Descriptor instead.
 func (*GetItemResponse) Descriptor() ([]byte, []int) {
-	return file_inventory_inventory_proto_rawDescGZIP(), []int{5}
+	return file_inventory_inventory_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *GetItemResponse) GetItemId() uint64 {
@@ -396,13 +456,18 @@ const file_inventory_inventory_proto_rawDesc = "" +
 	"\x12UpsertItemResponse\x12\x17\n" +
 	"\aitem_id\x18\x01 \x01(\x04R\x06itemId\")\n" +
 	"\x0eGetItemRequest\x12\x17\n" +
-	"\aitem_id\x18\x01 \x01(\x04R\x06itemId\"p\n" +
+	"\aitem_id\x18\x01 \x01(\x04R\x06itemId\"`\n" +
+	"\x10GetSalesResponse\x12\x16\n" +
+	"\x06orders\x18\x01 \x01(\x03R\x06orders\x12\x1a\n" +
+	"\bquantity\x18\x02 \x01(\x03R\bquantity\x12\x18\n" +
+	"\arevenue\x18\x03 \x01(\x03R\arevenue\"p\n" +
 	"\x0fGetItemResponse\x12\x17\n" +
 	"\aitem_id\x18\x01 \x01(\x04R\x06itemId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
 	"\bquantity\x18\x03 \x01(\x05R\bquantity\x12\x14\n" +
-	"\x05price\x18\x04 \x01(\x03R\x05price2\xa5\x03\n" +
-	"\x10InventoryService\x12\x84\x01\n" +
+	"\x05price\x18\x04 \x01(\x03R\x05price2\xb2\x04\n" +
+	"\x10InventoryService\x12\x8a\x01\n" +
+	"\bGetSales\x12(.marketplace.inventory.v1.GetItemRequest\x1a*.marketplace.inventory.v1.GetSalesResponse\"(\x82\xd3\xe4\x93\x02\"\x12 /inventory/items/{item_id}/sales\x12\x84\x01\n" +
 	"\n" +
 	"CheckStock\x12+.marketplace.inventory.v1.CheckStockRequest\x1a,.marketplace.inventory.v1.CheckStockResponse\"\x1b\x82\xd3\xe4\x93\x02\x15:\x01*\"\x10/inventory/check\x12\x84\x01\n" +
 	"\n" +
@@ -421,24 +486,27 @@ func file_inventory_inventory_proto_rawDescGZIP() []byte {
 	return file_inventory_inventory_proto_rawDescData
 }
 
-var file_inventory_inventory_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_inventory_inventory_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_inventory_inventory_proto_goTypes = []any{
 	(*CheckStockRequest)(nil),  // 0: marketplace.inventory.v1.CheckStockRequest
 	(*CheckStockResponse)(nil), // 1: marketplace.inventory.v1.CheckStockResponse
 	(*UpsertItemRequest)(nil),  // 2: marketplace.inventory.v1.UpsertItemRequest
 	(*UpsertItemResponse)(nil), // 3: marketplace.inventory.v1.UpsertItemResponse
 	(*GetItemRequest)(nil),     // 4: marketplace.inventory.v1.GetItemRequest
-	(*GetItemResponse)(nil),    // 5: marketplace.inventory.v1.GetItemResponse
+	(*GetSalesResponse)(nil),   // 5: marketplace.inventory.v1.GetSalesResponse
+	(*GetItemResponse)(nil),    // 6: marketplace.inventory.v1.GetItemResponse
 }
 var file_inventory_inventory_proto_depIdxs = []int32{
-	0, // 0: marketplace.inventory.v1.InventoryService.CheckStock:input_type -> marketplace.inventory.v1.CheckStockRequest
-	2, // 1: marketplace.inventory.v1.InventoryService.UpsertItem:input_type -> marketplace.inventory.v1.UpsertItemRequest
-	4, // 2: marketplace.inventory.v1.InventoryService.GetItem:input_type -> marketplace.inventory.v1.GetItemRequest
-	1, // 3: marketplace.inventory.v1.InventoryService.CheckStock:output_type -> marketplace.inventory.v1.CheckStockResponse
-	3, // 4: marketplace.inventory.v1.InventoryService.UpsertItem:output_type -> marketplace.inventory.v1.UpsertItemResponse
-	5, // 5: marketplace.inventory.v1.InventoryService.GetItem:output_type -> marketplace.inventory.v1.GetItemResponse
-	3, // [3:6] is the sub-list for method output_type
-	0, // [0:3] is the sub-list for method input_type
+	4, // 0: marketplace.inventory.v1.InventoryService.GetSales:input_type -> marketplace.inventory.v1.GetItemRequest
+	0, // 1: marketplace.inventory.v1.InventoryService.CheckStock:input_type -> marketplace.inventory.v1.CheckStockRequest
+	2, // 2: marketplace.inventory.v1.InventoryService.UpsertItem:input_type -> marketplace.inventory.v1.UpsertItemRequest
+	4, // 3: marketplace.inventory.v1.InventoryService.GetItem:input_type -> marketplace.inventory.v1.GetItemRequest
+	5, // 4: marketplace.inventory.v1.InventoryService.GetSales:output_type -> marketplace.inventory.v1.GetSalesResponse
+	1, // 5: marketplace.inventory.v1.InventoryService.CheckStock:output_type -> marketplace.inventory.v1.CheckStockResponse
+	3, // 6: marketplace.inventory.v1.InventoryService.UpsertItem:output_type -> marketplace.inventory.v1.UpsertItemResponse
+	6, // 7: marketplace.inventory.v1.InventoryService.GetItem:output_type -> marketplace.inventory.v1.GetItemResponse
+	4, // [4:8] is the sub-list for method output_type
+	0, // [0:4] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -455,7 +523,7 @@ func file_inventory_inventory_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_inventory_inventory_proto_rawDesc), len(file_inventory_inventory_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

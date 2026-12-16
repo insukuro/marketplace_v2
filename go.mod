@@ -3,6 +3,7 @@ module github.com/insukuro/marketplace_v2
 go 1.25.0
 
 require (
+	github.com/go-chi/chi/v5 v5.2.3
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.27.3
 	github.com/jackc/pgx/v5 v5.7.6
 	github.com/pashagolub/pgxmock/v4 v4.9.0

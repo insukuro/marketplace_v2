@@ -1,0 +1,7 @@
+FROM scratch
+WORKDIR /app
+COPY service /app/service
+COPY config.docker.yaml /app/config.yaml
+COPY swagger /app/internal/pb/swagger
+ENV configPath=/app/config.yaml
+CMD ["/app/service"]

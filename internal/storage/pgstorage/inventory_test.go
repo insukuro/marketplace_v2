@@ -10,6 +10,33 @@ import (
 	pgxmock "github.com/pashagolub/pgxmock/v4"
 )
 
+func TestRecordSaleReplay(t *testing.T) {
+	mock, err := pgxmock.NewPool()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer mock.Close()
+	storage := &InventoryStorage{db: mock}
+	event := models.OrderCreated{OrderID: 7, ItemID: 2, Quantity: 3, Total: 9000}
+	for _, affected := range []int64{1, 0} {
+		mock.ExpectExec(`INSERT INTO order_sales .* ON CONFLICT \(order_id\) DO NOTHING`).
+			WithArgs(event.OrderID, event.ItemID, event.Quantity, event.Total).
+			WillReturnResult(pgxmock.NewResult("INSERT", affected))
+		if err := storage.RecordSale(context.Background(), event); err != nil {
+			t.Fatal(err)
+		}
+	}
+	mock.ExpectQuery("SELECT COUNT.*FROM order_sales WHERE item_id").WithArgs(event.ItemID).
+		WillReturnRows(pgxmock.NewRows([]string{"orders", "qty", "revenue"}).AddRow(int64(1), int64(3), int64(9000)))
+	got, err := storage.GetSales(context.Background(), event.ItemID)
+	if err != nil || got != (models.Sales{Orders: 1, Quantity: 3, Revenue: 9000}) {
+		t.Fatalf("GetSales: %v, %v", got, err)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestInventoryStorageMethods(t *testing.T) {
 	mock, err := pgxmock.NewPool()
 	if err != nil {

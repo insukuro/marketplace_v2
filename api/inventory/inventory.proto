@@ -7,6 +7,12 @@ option go_package = "github.com/insukuro/marketplace_v2/internal/pb/inventory";
 import "google/api/annotations.proto";
 
 service InventoryService {
+  rpc GetSales (GetItemRequest) returns (GetSalesResponse) {
+    option (google.api.http) = {
+      get: "/inventory/items/{item_id}/sales"
+    };
+  }
+
   rpc CheckStock (CheckStockRequest) returns (CheckStockResponse) {
     option (google.api.http) = {
       post: "/inventory/check"
@@ -54,6 +60,12 @@ message UpsertItemResponse {
 
 message GetItemRequest {
   uint64 item_id = 1;
+}
+
+message GetSalesResponse {
+  int64 orders = 1;
+  int64 quantity = 2;
+  int64 revenue = 3;
 }
 
 message GetItemResponse {

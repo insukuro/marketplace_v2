@@ -10,6 +10,7 @@ import (
 )
 
 type inventoryServiceClientMock struct {
+	inventorypb.InventoryServiceClient
 	response *inventorypb.CheckStockResponse
 	err      error
 }
