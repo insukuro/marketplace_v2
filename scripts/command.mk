@@ -23,9 +23,16 @@ up-local:
 down:
 	docker compose down
 
+COVERAGE_FILE ?= coverage.out
+
 .PHONY: cov
 cov:
-	go test -cover ./... 
+	@set -eu; \
+	raw=$$(mktemp); \
+	trap 'rm -f "$$raw"' EXIT; \
+	GOTOOLCHAIN=go1.25.1 go test -race -coverprofile="$$raw" -covermode=atomic ./...; \
+	awk 'NR == 1 || $$1 !~ /\/internal\/pb\// { print }' "$$raw" > "$(COVERAGE_FILE)"
+	GOTOOLCHAIN=go1.25.1 go tool cover -func=$(COVERAGE_FILE) | tail -1 | awk '{ print; percent=$$NF; sub(/%$$/, "", percent); if (percent+0 < 50) exit 1; checked=1 } END { if (!checked) exit 1 }'
 
 .PHONY: mock
 mock:

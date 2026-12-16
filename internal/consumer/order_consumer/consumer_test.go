@@ -13,6 +13,7 @@ import (
 type testReader struct {
 	messages  []kafka.Message
 	committed []kafka.Message
+	commitErr error
 }
 
 func (source *testReader) FetchMessage(context.Context) (kafka.Message, error) {
@@ -25,6 +26,9 @@ func (source *testReader) FetchMessage(context.Context) (kafka.Message, error) {
 }
 
 func (source *testReader) CommitMessages(ctx context.Context, messages ...kafka.Message) error {
+	if source.commitErr != nil {
+		return source.commitErr
+	}
 	source.committed = append(source.committed, messages...)
 	return nil
 }
@@ -65,5 +69,39 @@ func TestStorageFailureStopsBeforeCommit(t *testing.T) {
 	err := consume(context.Background(), source, storage)
 	if !errors.Is(err, storage.err) || len(source.committed) != 0 || len(source.messages) != 1 {
 		t.Fatalf("err=%v committed=%v remaining=%v", err, source.committed, source.messages)
+	}
+}
+
+func TestConsumeSkipsInvalidEventsAndCommitsThem(t *testing.T) {
+	source := &testReader{messages: []kafka.Message{
+		{Offset: 1, Value: []byte("not json")},
+		{Offset: 2, Value: []byte(`{"order_id":0,"item_id":1,"quantity":1,"total":1}`)},
+		{Offset: 3, Value: []byte(`{"order_id":9223372036854775808,"item_id":1,"quantity":1,"total":1}`)},
+		{Offset: 4, Value: []byte(`{"order_id":1,"item_id":0,"quantity":1,"total":1}`)},
+		{Offset: 5, Value: []byte(`{"order_id":1,"item_id":9223372036854775808,"quantity":1,"total":1}`)},
+		{Offset: 6, Value: []byte(`{"order_id":1,"item_id":1,"quantity":0,"total":1}`)},
+		{Offset: 7, Value: []byte(`{"order_id":1,"item_id":1,"quantity":1,"total":-1}`)},
+	}}
+	storage := &testStorage{}
+
+	if err := consume(context.Background(), source, storage); !errors.Is(err, io.EOF) {
+		t.Fatalf("consume error = %v, want EOF", err)
+	}
+	if len(storage.sales) != 0 || len(source.committed) != 7 {
+		t.Fatalf("sales=%v committed=%v", storage.sales, source.committed)
+	}
+}
+
+func TestCommitFailureIsReturned(t *testing.T) {
+	commitErr := errors.New("commit failed")
+	source := &testReader{
+		messages:  []kafka.Message{{Value: []byte(`{"order_id":1,"item_id":2,"quantity":1,"total":100}`)}},
+		commitErr: commitErr,
+	}
+	storage := &testStorage{}
+
+	err := consume(context.Background(), source, storage)
+	if !errors.Is(err, commitErr) || len(storage.sales) != 1 || len(source.committed) != 0 {
+		t.Fatalf("err=%v sales=%v committed=%v", err, storage.sales, source.committed)
 	}
 }
