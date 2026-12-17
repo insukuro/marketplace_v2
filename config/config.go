@@ -2,7 +2,9 @@ package config
 
 import (
 	"fmt"
+	"net"
 	"os"
+	"strconv"
 
 	"go.yaml.in/yaml/v4"
 )
@@ -53,4 +55,8 @@ func LoadConfig(filename string) (*Config, error) {
 	}
 
 	return &config, nil
+}
+
+func (cfg KafkaConfig) Address() string {
+	return net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.Port))
 }

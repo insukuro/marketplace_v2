@@ -5,11 +5,12 @@ import (
 	"fmt"
 	"net/url"
 
-	"github.com/insukuro/marketplace_v2/config"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/insukuro/marketplace_v2/config"
 )
 
-func openDatabase(cfg config.DatabaseConfig) (*pgxpool.Pool, error) {
+func openDatabase(ctx context.Context, cfg config.DatabaseConfig) (*pgxpool.Pool, error) {
 	dsn := url.URL{
 		Scheme: "postgres",
 		User:   url.UserPassword(cfg.Username, cfg.Password),
@@ -19,5 +20,5 @@ func openDatabase(cfg config.DatabaseConfig) (*pgxpool.Pool, error) {
 	if cfg.SSLMode != "" {
 		dsn.RawQuery = url.Values{"sslmode": {cfg.SSLMode}}.Encode()
 	}
-	return pgxpool.New(context.Background(), dsn.String())
+	return pgxpool.New(ctx, dsn.String())
 }

@@ -2,7 +2,10 @@ package models
 
 import "errors"
 
-var ErrNotEnoughStock = errors.New("недостаточно товара на складе")
+var (
+	ErrNotEnoughStock      = errors.New("недостаточно товара на складе")
+	ErrReservationConflict = errors.New("заказ уже зарезервирован с другими параметрами")
+)
 
 type Item struct {
 	ID       uint64

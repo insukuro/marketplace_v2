@@ -5,10 +5,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/insukuro/marketplace_v2/internal/api/inventory_api"
+	inventoryapi "github.com/insukuro/marketplace_v2/internal/api/inventory_api"
 	"github.com/insukuro/marketplace_v2/internal/models"
 	inventorypb "github.com/insukuro/marketplace_v2/internal/pb/inventory"
-	"github.com/insukuro/marketplace_v2/internal/services/inventory_service"
+	inventoryservice "github.com/insukuro/marketplace_v2/internal/services/inventory_service"
 )
 
 type racingStorage struct {
@@ -161,5 +161,16 @@ func TestInventoryGRPCServer(t *testing.T) {
 
 	if _, err := server.GetItem(context.Background(), &inventorypb.GetItemRequest{}); err == nil {
 		t.Fatal("gRPC GetItem должна возвращать ошибку валидации")
+	}
+}
+
+func TestCheckStockWithoutOrder(t *testing.T) {
+	storage := &racingStorage{quantity: 3}
+	service := inventoryservice.NewService(storage)
+	for _, quantity := range []int32{2, 4} {
+		item, available, err := service.CheckAndReserve(t.Context(), 0, 1, quantity)
+		if err != nil || available != (quantity <= 3) || item.Quantity != 3 || storage.quantity != 3 {
+			t.Fatalf("check: %+v, %v, %v", item, available, err)
+		}
 	}
 }

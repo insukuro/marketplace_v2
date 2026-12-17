@@ -1,8 +1,9 @@
 {
   "swagger": "2.0",
   "info": {
-    "title": "inventory/inventory.proto",
-    "version": "version not set"
+    "title": "Marketplace · Склад",
+    "description": "Управление товарами, остатками и статистикой продаж.",
+    "version": "2.0"
   },
   "tags": [
     {
@@ -18,18 +19,32 @@
   "paths": {
     "/inventory/check": {
       "post": {
+        "summary": "Проверить наличие или зарезервировать товар",
+        "description": "Без orderId возвращает доступность и текущий остаток. С orderId резервирует товар и уменьшает остаток один раз для этого заказа.",
         "operationId": "InventoryService_CheckStock",
         "responses": {
           "200": {
             "description": "A successful response.",
             "schema": {
-              "$ref": "#/definitions/v1CheckStockResponse"
+              "$ref": "#/definitions/CheckStockResponse"
             }
+          },
+          "400": {
+            "description": "Некорректные данные",
+            "schema": {}
+          },
+          "404": {
+            "description": "Запись не найдена",
+            "schema": {}
+          },
+          "409": {
+            "description": "Недостаточно товара или конфликт резерва",
+            "schema": {}
           },
           "default": {
             "description": "An unexpected error response.",
             "schema": {
-              "$ref": "#/definitions/rpcStatus"
+              "$ref": "#/definitions/Status"
             }
           }
         },
@@ -39,7 +54,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/v1CheckStockRequest"
+              "$ref": "#/definitions/CheckStockRequest"
             }
           }
         ],
@@ -50,18 +65,24 @@
     },
     "/inventory/items": {
       "post": {
+        "summary": "Добавить товар или обновить его данные",
+        "description": "Для существующего itemId заменяет название, цену и остаток.",
         "operationId": "InventoryService_UpsertItem",
         "responses": {
           "200": {
             "description": "A successful response.",
             "schema": {
-              "$ref": "#/definitions/v1UpsertItemResponse"
+              "$ref": "#/definitions/UpsertItemResponse"
             }
+          },
+          "400": {
+            "description": "Некорректные данные",
+            "schema": {}
           },
           "default": {
             "description": "An unexpected error response.",
             "schema": {
-              "$ref": "#/definitions/rpcStatus"
+              "$ref": "#/definitions/Status"
             }
           }
         },
@@ -71,7 +92,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/v1UpsertItemRequest"
+              "$ref": "#/definitions/UpsertItemRequest"
             }
           }
         ],
@@ -82,18 +103,27 @@
     },
     "/inventory/items/{itemId}": {
       "get": {
+        "summary": "Получить товар и остаток на складе",
         "operationId": "InventoryService_GetItem",
         "responses": {
           "200": {
             "description": "A successful response.",
             "schema": {
-              "$ref": "#/definitions/v1GetItemResponse"
+              "$ref": "#/definitions/GetItemResponse"
             }
+          },
+          "400": {
+            "description": "Некорректные данные",
+            "schema": {}
+          },
+          "404": {
+            "description": "Запись не найдена",
+            "schema": {}
           },
           "default": {
             "description": "An unexpected error response.",
             "schema": {
-              "$ref": "#/definitions/rpcStatus"
+              "$ref": "#/definitions/Status"
             }
           }
         },
@@ -113,18 +143,24 @@
     },
     "/inventory/items/{itemId}/sales": {
       "get": {
+        "summary": "Посмотреть продажи товара",
+        "description": "Статистика обновляется после обработки события order.created в Kafka.",
         "operationId": "InventoryService_GetSales",
         "responses": {
           "200": {
             "description": "A successful response.",
             "schema": {
-              "$ref": "#/definitions/v1GetSalesResponse"
+              "$ref": "#/definitions/GetSalesResponse"
             }
+          },
+          "400": {
+            "description": "Некорректные данные",
+            "schema": {}
           },
           "default": {
             "description": "An unexpected error response.",
             "schema": {
-              "$ref": "#/definitions/rpcStatus"
+              "$ref": "#/definitions/Status"
             }
           }
         },
@@ -144,7 +180,7 @@
     }
   },
   "definitions": {
-    "protobufAny": {
+    "Any": {
       "type": "object",
       "properties": {
         "@type": {
@@ -153,27 +189,12 @@
       },
       "additionalProperties": {}
     },
-    "rpcStatus": {
+    "CheckStockRequest": {
       "type": "object",
-      "properties": {
-        "code": {
-          "type": "integer",
-          "format": "int32"
-        },
-        "message": {
-          "type": "string"
-        },
-        "details": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "$ref": "#/definitions/protobufAny"
-          }
-        }
-      }
-    },
-    "v1CheckStockRequest": {
-      "type": "object",
+      "example": {
+        "itemId": "42",
+        "quantity": 3
+      },
       "properties": {
         "itemId": {
           "type": "string",
@@ -187,9 +208,13 @@
           "type": "string",
           "format": "uint64"
         }
-      }
+      },
+      "required": [
+        "itemId",
+        "quantity"
+      ]
     },
-    "v1CheckStockResponse": {
+    "CheckStockResponse": {
       "type": "object",
       "properties": {
         "available": {
@@ -209,7 +234,7 @@
         }
       }
     },
-    "v1GetItemResponse": {
+    "GetItemResponse": {
       "type": "object",
       "properties": {
         "itemId": {
@@ -229,8 +254,13 @@
         }
       }
     },
-    "v1GetSalesResponse": {
+    "GetSalesResponse": {
       "type": "object",
+      "example": {
+        "orders": "1",
+        "quantity": "3",
+        "revenue": "9000"
+      },
       "properties": {
         "orders": {
           "type": "string",
@@ -246,8 +276,33 @@
         }
       }
     },
-    "v1UpsertItemRequest": {
+    "Status": {
       "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/Any"
+          }
+        }
+      }
+    },
+    "UpsertItemRequest": {
+      "type": "object",
+      "example": {
+        "itemId": "42",
+        "name": "Клавиатура",
+        "quantity": 10,
+        "price": "3000"
+      },
       "properties": {
         "itemId": {
           "type": "string",
@@ -264,9 +319,13 @@
           "type": "string",
           "format": "int64"
         }
-      }
+      },
+      "required": [
+        "itemId",
+        "name"
+      ]
     },
-    "v1UpsertItemResponse": {
+    "UpsertItemResponse": {
       "type": "object",
       "properties": {
         "itemId": {

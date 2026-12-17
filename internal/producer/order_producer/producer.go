@@ -16,6 +16,8 @@ func NewKafkaPublisher(brokers []string, topic string) *KafkaPublisher {
 			Addr:                   kafka.TCP(brokers...),
 			Topic:                  topic,
 			AllowAutoTopicCreation: true,
+			RequiredAcks:           kafka.RequireAll,
+			BatchSize:              1,
 		},
 	}
 }

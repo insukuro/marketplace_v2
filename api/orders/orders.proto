@@ -5,16 +5,39 @@ package marketplace.orders.v1;
 option go_package = "github.com/insukuro/marketplace_v2/internal/pb/orders";
 
 import "google/api/annotations.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+
+option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_swagger) = {
+  info: {
+    title: "Marketplace · Заказы"
+    version: "2.0"
+    description: "Оформление заказа и получение его статуса."
+  }
+};
 
 service OrderService {
+  // Оформить заказ
+  //
+  // Сначала создайте товар в Inventory. Сумма равна цене товара, умноженной на количество.
   rpc CreateOrder (CreateOrderRequest) returns (CreateOrderResponse) {
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      responses: {key: "400" value: {description: "Некорректные данные"}}
+      responses: {key: "404" value: {description: "Запись не найдена"}}
+      responses: {key: "409" value: {description: "Недостаточно товара или конфликт резерва"}}
+      responses: {key: "503" value: {description: "Сервис временно недоступен"}}
+    };
     option (google.api.http) = {
       post: "/orders"
       body: "*"
     };
   }
 
+  // Получить заказ по номеру
   rpc GetOrder (GetOrderRequest) returns (GetOrderResponse) {
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      responses: {key: "400" value: {description: "Некорректные данные"}}
+      responses: {key: "404" value: {description: "Запись не найдена"}}
+    };
     option (google.api.http) = {
       get: "/orders/{order_id}"
     };
@@ -22,12 +45,21 @@ service OrderService {
 }
 
 message CreateOrderRequest {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {required: ["userId", "itemId", "quantity"]}
+    example: '{"userId": "1", "itemId": "42", "quantity": 3}'
+  };
+
   uint64 user_id = 1;
   uint64 item_id = 2;
   int32 quantity = 3;
 }
 
 message CreateOrderResponse {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    example: '{"orderId": "1", "status": "confirmed", "total": "9000"}'
+  };
+
   uint64 order_id = 1;
   string status = 2;
   int64 total = 3;

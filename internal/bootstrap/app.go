@@ -1,11 +1,34 @@
 package bootstrap
 
-import "github.com/insukuro/marketplace_v2/config"
+import (
+	"context"
+	"os"
+	"os/signal"
+	"syscall"
 
-func RunApp(configPath string, run func(*config.Config) error) error {
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/insukuro/marketplace_v2/config"
+)
+
+type application func(context.Context, *config.Config, *pgxpool.Pool) error
+
+func RunApp(configPath string, run application) error {
+	if configPath == "" {
+		configPath = "config.yaml"
+	}
 	cfg, err := config.LoadConfig(configPath)
 	if err != nil {
 		return err
 	}
-	return run(cfg)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	pool, err := openDatabase(ctx, cfg.Database)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+
+	return run(ctx, cfg, pool)
 }

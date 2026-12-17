@@ -1,8 +1,9 @@
 {
   "swagger": "2.0",
   "info": {
-    "title": "orders/orders.proto",
-    "version": "version not set"
+    "title": "Marketplace · Заказы",
+    "description": "Оформление заказа и получение его статуса.",
+    "version": "2.0"
   },
   "tags": [
     {
@@ -18,18 +19,36 @@
   "paths": {
     "/orders": {
       "post": {
+        "summary": "Оформить заказ",
+        "description": "Сначала создайте товар в Inventory. Сумма равна цене товара, умноженной на количество.",
         "operationId": "OrderService_CreateOrder",
         "responses": {
           "200": {
             "description": "A successful response.",
             "schema": {
-              "$ref": "#/definitions/v1CreateOrderResponse"
+              "$ref": "#/definitions/CreateOrderResponse"
             }
+          },
+          "400": {
+            "description": "Некорректные данные",
+            "schema": {}
+          },
+          "404": {
+            "description": "Запись не найдена",
+            "schema": {}
+          },
+          "409": {
+            "description": "Недостаточно товара или конфликт резерва",
+            "schema": {}
+          },
+          "503": {
+            "description": "Сервис временно недоступен",
+            "schema": {}
           },
           "default": {
             "description": "An unexpected error response.",
             "schema": {
-              "$ref": "#/definitions/rpcStatus"
+              "$ref": "#/definitions/Status"
             }
           }
         },
@@ -39,7 +58,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/v1CreateOrderRequest"
+              "$ref": "#/definitions/CreateOrderRequest"
             }
           }
         ],
@@ -50,18 +69,27 @@
     },
     "/orders/{orderId}": {
       "get": {
+        "summary": "Получить заказ по номеру",
         "operationId": "OrderService_GetOrder",
         "responses": {
           "200": {
             "description": "A successful response.",
             "schema": {
-              "$ref": "#/definitions/v1GetOrderResponse"
+              "$ref": "#/definitions/GetOrderResponse"
             }
+          },
+          "400": {
+            "description": "Некорректные данные",
+            "schema": {}
+          },
+          "404": {
+            "description": "Запись не найдена",
+            "schema": {}
           },
           "default": {
             "description": "An unexpected error response.",
             "schema": {
-              "$ref": "#/definitions/rpcStatus"
+              "$ref": "#/definitions/Status"
             }
           }
         },
@@ -81,7 +109,7 @@
     }
   },
   "definitions": {
-    "protobufAny": {
+    "Any": {
       "type": "object",
       "properties": {
         "@type": {
@@ -90,7 +118,83 @@
       },
       "additionalProperties": {}
     },
-    "rpcStatus": {
+    "CreateOrderRequest": {
+      "type": "object",
+      "example": {
+        "userId": "1",
+        "itemId": "42",
+        "quantity": 3
+      },
+      "properties": {
+        "userId": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "itemId": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "quantity": {
+          "type": "integer",
+          "format": "int32"
+        }
+      },
+      "required": [
+        "userId",
+        "itemId",
+        "quantity"
+      ]
+    },
+    "CreateOrderResponse": {
+      "type": "object",
+      "example": {
+        "orderId": "1",
+        "status": "confirmed",
+        "total": "9000"
+      },
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "status": {
+          "type": "string"
+        },
+        "total": {
+          "type": "string",
+          "format": "int64"
+        }
+      }
+    },
+    "GetOrderResponse": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "userId": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "itemId": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "quantity": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "total": {
+          "type": "string",
+          "format": "int64"
+        },
+        "status": {
+          "type": "string"
+        }
+      }
+    },
+    "Status": {
       "type": "object",
       "properties": {
         "code": {
@@ -104,69 +208,8 @@
           "type": "array",
           "items": {
             "type": "object",
-            "$ref": "#/definitions/protobufAny"
+            "$ref": "#/definitions/Any"
           }
-        }
-      }
-    },
-    "v1CreateOrderRequest": {
-      "type": "object",
-      "properties": {
-        "userId": {
-          "type": "string",
-          "format": "uint64"
-        },
-        "itemId": {
-          "type": "string",
-          "format": "uint64"
-        },
-        "quantity": {
-          "type": "integer",
-          "format": "int32"
-        }
-      }
-    },
-    "v1CreateOrderResponse": {
-      "type": "object",
-      "properties": {
-        "orderId": {
-          "type": "string",
-          "format": "uint64"
-        },
-        "status": {
-          "type": "string"
-        },
-        "total": {
-          "type": "string",
-          "format": "int64"
-        }
-      }
-    },
-    "v1GetOrderResponse": {
-      "type": "object",
-      "properties": {
-        "orderId": {
-          "type": "string",
-          "format": "uint64"
-        },
-        "userId": {
-          "type": "string",
-          "format": "uint64"
-        },
-        "itemId": {
-          "type": "string",
-          "format": "uint64"
-        },
-        "quantity": {
-          "type": "integer",
-          "format": "int32"
-        },
-        "total": {
-          "type": "string",
-          "format": "int64"
-        },
-        "status": {
-          "type": "string"
         }
       }
     }

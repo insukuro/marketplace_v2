@@ -5,9 +5,10 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/insukuro/marketplace_v2/internal/models"
 	"github.com/jackc/pgx/v5"
 	pgxmock "github.com/pashagolub/pgxmock/v4"
+
+	"github.com/insukuro/marketplace_v2/internal/models"
 )
 
 func TestRecordSaleReplay(t *testing.T) {
@@ -114,15 +115,14 @@ func TestInventoryStorageReserveSuccessAndNotEnough(t *testing.T) {
 		storage := &InventoryStorage{db: mock}
 
 		mock.ExpectBeginTx(pgx.TxOptions{})
-		mock.ExpectQuery("SELECT applied").WithArgs(uint64(10)).
-			WillReturnRows(pgxmock.NewRows([]string{"applied"}))
 		mock.ExpectQuery("FOR UPDATE").WithArgs(uint64(1)).
 			WillReturnRows(pgxmock.NewRows([]string{"id", "name", "qty", "price"}).
 				AddRow(uint64(1), "Товар", int32(5), int64(300)))
+		mock.ExpectExec("INSERT INTO processed_orders .* ON CONFLICT .* DO NOTHING").
+			WithArgs(uint64(10), uint64(1), int32(2), int64(300)).
+			WillReturnResult(pgxmock.NewResult("INSERT", 1))
 		mock.ExpectExec("UPDATE items").WithArgs(int32(3), uint64(1)).
 			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
-		mock.ExpectExec("INSERT INTO processed_orders").WithArgs(uint64(10)).
-			WillReturnResult(pgxmock.NewResult("INSERT", 1))
 		mock.ExpectCommit()
 
 		item, available, err := storage.CheckAndReserve(context.Background(), 10, 1, 2)
@@ -143,11 +143,12 @@ func TestInventoryStorageReserveSuccessAndNotEnough(t *testing.T) {
 		storage := &InventoryStorage{db: mock}
 
 		mock.ExpectBeginTx(pgx.TxOptions{})
-		mock.ExpectQuery("SELECT applied").WithArgs(uint64(11)).
-			WillReturnRows(pgxmock.NewRows([]string{"applied"}))
 		mock.ExpectQuery("FOR UPDATE").WithArgs(uint64(1)).
 			WillReturnRows(pgxmock.NewRows([]string{"id", "name", "qty", "price"}).
 				AddRow(uint64(1), "Товар", int32(1), int64(300)))
+		mock.ExpectExec("INSERT INTO processed_orders .* ON CONFLICT .* DO NOTHING").
+			WithArgs(uint64(11), uint64(1), int32(2), int64(300)).
+			WillReturnResult(pgxmock.NewResult("INSERT", 1))
 		mock.ExpectRollback()
 
 		item, available, err := storage.CheckAndReserve(context.Background(), 11, 1, 2)

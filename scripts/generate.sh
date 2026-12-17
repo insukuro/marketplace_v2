@@ -1,25 +1,19 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 
-cd "$(dirname "$0")/.." || exit
+cd "$(dirname "$0")/.."
 
-# Генерация gRPC кода
-protoc -I ./api \
-  -I ./api/google/api \
-  --go_out=./internal/pb --go_opt=paths=source_relative \
-  --go-grpc_out=./internal/pb --go-grpc_opt=paths=source_relative \
-  ./api/orders/orders.proto ./api/inventory/inventory.proto
+# Версии плагинов закреплены в секции tool файла go.mod.
+tools=$(mktemp -d)
+trap 'rm -rf "$tools"' EXIT
+GOBIN="$tools" go install tool
+export PATH="$tools:$PATH"
+gateway=$(go list -m -f '{{.Dir}}' github.com/grpc-ecosystem/grpc-gateway/v2)
 
-# Генерация gRPC-Gateway
-protoc -I ./api \
-  -I ./api/google/api \
-  --grpc-gateway_out=./internal/pb \
-  --grpc-gateway_opt paths=source_relative \
-  --grpc-gateway_opt logtostderr=true \
-  ./api/orders/orders.proto ./api/inventory/inventory.proto
-
-# Генерация OpenAPI
-protoc -I ./api \
-  -I ./api/google/api \
-  --openapiv2_out=./internal/pb/swagger \
-  --openapiv2_opt logtostderr=true \
-  ./api/orders/orders.proto ./api/inventory/inventory.proto
+mkdir -p internal/pb/swagger
+protoc -I api -I "$gateway" \
+  --go_out=internal/pb --go_opt=paths=source_relative \
+  --go-grpc_out=internal/pb --go-grpc_opt=paths=source_relative \
+  --grpc-gateway_out=internal/pb --grpc-gateway_opt=paths=source_relative \
+  --openapiv2_out=internal/pb/swagger --openapiv2_opt=openapi_naming_strategy=simple \
+  api/inventory/inventory.proto api/orders/orders.proto

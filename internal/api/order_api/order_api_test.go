@@ -7,7 +7,7 @@ import (
 
 	"github.com/insukuro/marketplace_v2/internal/models"
 	"github.com/insukuro/marketplace_v2/internal/pb/orders"
-	"github.com/insukuro/marketplace_v2/internal/services/order_service"
+	orderservice "github.com/insukuro/marketplace_v2/internal/services/order_service"
 )
 
 type apiStorage struct {

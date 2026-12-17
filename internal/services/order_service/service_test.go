@@ -6,10 +6,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/insukuro/marketplace_v2/internal/api/order_api"
+	orderapi "github.com/insukuro/marketplace_v2/internal/api/order_api"
 	"github.com/insukuro/marketplace_v2/internal/models"
 	orderspb "github.com/insukuro/marketplace_v2/internal/pb/orders"
-	"github.com/insukuro/marketplace_v2/internal/services/order_service"
+	orderservice "github.com/insukuro/marketplace_v2/internal/services/order_service"
 )
 
 type orderMemoryStorage struct {

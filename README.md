@@ -1,107 +1,82 @@
-## Marketplace v2
+# Marketplace v2
 
-Проект содержит два сервиса:
+Два сервиса на Go для оформления заказов и учёта товаров. Order принимает заказы. Inventory хранит цены и остатки, резервирует товар и считает продажи.
 
-- Order Service — HTTP gateway `8080`, gRPC `50052`;
-- Inventory Service — HTTP gateway `8081`, gRPC `50051`.
+## Запуск
 
-### Структура
+Запустите Docker Desktop или Docker Engine с Compose. Затем запустите проект из корневого каталога.
 
-- `cmd/order_app`, `cmd/inventory_app` — точки входа.
-- `internal/bootstrap` — подключение зависимостей, запуск gRPC, HTTP и Swagger.
-- `internal/api` — обработчики gRPC, `internal/services` — бизнес-логика.
-- `internal/models` — заказ и товар, `internal/storage/pgstorage` — SQL и транзакции.
-- `internal/clients/inventory_client` — вызов Inventory из Order.
-- `internal/producer/order_producer` — отправка события в Kafka (топик из `kafka.order_created_topic`).
-- `internal/consumer/order_consumer` — учёт продаж в Inventory по событиям Kafka.
-- `api` — контракты Protobuf, `internal/pb` — результат генерации.
-
-### Запуск
-
-Все сервисы и инфраструктура в Docker:
-
-```bash
-make up
+```sh
+docker compose up --build --wait
 ```
 
-Если Docker не может скачать модули Go, в Linux/WSL выполните `make up-local`.
-Нужны Go 1.25 с уже загруженными зависимостями и Docker той же архитектуры.
-Команда собирает оба бинарника локально и запускает их в контейнерах.
+| Сервис | Интерфейс | Спецификация | gRPC |
+| --- | --- | --- | --- |
+| Inventory | [Swagger UI](http://localhost:8081/docs/index.html) | [swagger.json](http://localhost:8081/swagger.json) | `localhost:50051` |
+| Order | [Swagger UI](http://localhost:8080/docs/index.html) | [swagger.json](http://localhost:8080/swagger.json) | `localhost:50052` |
 
-Генерация gRPC-кода и Swagger:
+У каждого сервиса свой Swagger. Адреса [localhost:8081](http://localhost:8081/) и [localhost:8080](http://localhost:8080/) открывают документацию соответствующего сервиса. Для проверки HTTP-серверов откройте [Inventory /health](http://localhost:8081/health) или [Order /health](http://localhost:8080/health).
 
-```bash
-make generate-api
+При старте Compose создаёт топик `order.created` через одноразовый контейнер `kafka-init`. Его статус `Exited (0)` означает, что топик готов. В [Kafka UI](http://localhost:8082/) можно посмотреть сообщения и состояние группы `inventory-sales`.
+
+## Архитектура
+
+```mermaid
+flowchart LR
+    Client[Клиент] -->|HTTP 8080| Order[Order]
+    Client -->|HTTP 8081| Inventory[Inventory]
+    Order -->|gRPC CheckStock| Inventory
+    Order -->|orders| DB[(PostgreSQL)]
+    Inventory -->|items, processed_orders, order_sales| DB
+    Order -->|order.created| Kafka[Kafka]
+    Kafka -->|inventory-sales| Inventory
 ```
 
-Для локального запуска вместо `make up` запустите инфраструктуру, а затем каждый сервис в отдельном терминале:
+HTTP-запросы проходят через gRPC-Gateway. У сервисов общая база PostgreSQL `marketplace`. Каждый сервис при запуске создаёт свои таблицы.
 
-```bash
-docker compose up -d postgres kafka
-make run-inventory
-make run-order
+1. Order записывает заказ со статусом `pending` и передаёт в Inventory номер заказа, товар и количество.
+2. Inventory в одной транзакции блокирует строку товара, записывает резерв в `processed_orders` и уменьшает остаток в `items`. Повтор того же запроса возвращает цену первого резерва. Изменение товара или количества для уже занятого номера даёт HTTP 409.
+3. Order умножает цену на количество, сохраняет итоговую сумму и статус `confirmed`, затем публикует событие `order.created` в Kafka.
+4. Inventory записывает продажу в `order_sales` и подтверждает обработку сообщения. Уникальный `order_id` защищает статистику от повторной доставки.
+
+Резервирование, подтверждение заказа и публикация в Kafka выполняются отдельно. При ошибке резерва заказ остаётся в `pending`. Если публикация не удалась после подтверждения, заказ уже сохранён, а продажа может отсутствовать в статистике.
+
+## Проверка заказа через Swagger
+
+Откройте обе страницы Swagger. Для каждого запроса нажмите **Try it out**, затем **Execute**. Пример рассчитан на товар без предыдущих продаж.
+
+1. В Inventory выполните `POST /inventory/items` с телом `{"itemId":"42","name":"Клавиатура","quantity":10,"price":"3000"}`. Для существующего товара запрос заменит цену и остаток.
+2. В Order выполните `POST /orders` с телом `{"userId":"1","itemId":"42","quantity":3}`. В ответе будут `orderId`, статус `confirmed` и сумма `9000`.
+3. Подставьте полученный номер в `GET /orders/{orderId}`. Проверьте остаток через `GET /inventory/items/{itemId}` для товара `42`. Должно остаться 7 штук.
+4. Вызовите `GET /inventory/items/{itemId}/sales`. После обработки события ответ будет `{"orders":"1","quantity":"3","revenue":"9000"}`. Если статистика ещё не обновилась, повторите запрос через несколько секунд.
+
+Для проверки наличия используйте `POST /inventory/check` с телом `{"itemId":"42","quantity":3}`. Без `orderId` остаток сохраняется. С положительным `orderId` запрос резервирует товар. При оформлении заказа этот вызов делает сам Order.
+
+## Структура проекта
+
+| Каталог | Назначение |
+| --- | --- |
+| `cmd/order_app`, `cmd/inventory_app` | Точки входа |
+| `config`, `internal/bootstrap` | Настройки, подключение зависимостей, запуск HTTP и gRPC |
+| `api`, `internal/pb` | Контракты Protobuf, сгенерированный Go-код и спецификации Swagger |
+| `internal/api` | Обработчики методов gRPC |
+| `internal/services`, `internal/models` | Операции с заказами и товарами, модели и проверки данных |
+| `internal/storage/pgstorage` | SQL и транзакции PostgreSQL |
+| `internal/clients` | gRPC-клиент Inventory |
+| `internal/producer`, `internal/consumer` | Публикация и обработка событий Kafka |
+
+## Разработка
+
+```sh
+docker compose up --wait postgres kafka kafka-init kafka-ui
+go run ./cmd/inventory_app
+go run ./cmd/order_app
 ```
 
-Swagger UI:
+Локальные настройки хранятся в [config.yaml](config.yaml), контейнерные в [config.docker.yaml](config.docker.yaml). Путь к файлу можно указать в `configPath`. PostgreSQL доступен с хоста на порту `55432`, Kafka на `9092`.
+В контейнерах используются `postgres:5432` и `kafka:9094`.
 
-- Inventory: `http://localhost:8081/docs/index.html`
-- Order: `http://localhost:8080/docs/index.html`
-
-Каждый сервис публикует свою спецификацию по `/swagger.json` и UI по `/docs/index.html`.
-Это Swagger/OpenAPI 2.0, сгенерированный из protobuf-контрактов через `protoc-gen-openapiv2`.
-Проверить запущенную документацию можно отдельно:
-
-```bash
-curl -f http://localhost:8081/swagger.json
-curl -f http://localhost:8081/docs/index.html
-curl -f http://localhost:8080/swagger.json
-curl -f http://localhost:8080/docs/index.html
-```
-
-Конфигурация запуска приведена к общему нижнему snake_case-виду: секции
-`order_service` и `inventory_service` находятся в [config.yaml](config.yaml) и
-[config.docker.yaml](config.docker.yaml).
-
-### Проверка запуска
-
-Обычный запуск с сборкой образов:
-
-```bash
-make up
-make down
-```
-
-Локальная сборка бинарников и запуск готовых образов:
-
-```bash
-make up-local
-make down
-```
-
-Оба пути используют проект Compose `marketplace` и явные имена образов.
-Если Swagger недоступен, сначала проверьте не процесс приложения, а ответы
-`/swagger.json` и переменную окружения `swaggerPath` контейнера:
-
-```bash
-docker compose -p marketplace ps
-docker compose -p marketplace logs inventory-service order-service
-docker compose -p marketplace exec inventory-service env | grep swaggerPath
-docker compose -p marketplace exec order-service env | grep swaggerPath
-```
-
-Docker Desktop должен быть запущен и его WSL-интеграция включена при запуске из WSL.
-
-### Как показать работу Kafka
-
-1. После `make up` откройте Swagger Inventory. В `POST /inventory/items` создайте товар с новым ID: `{"itemId":"42","name":"Keyboard","quantity":10,"price":"3000"}`.
-2. В Swagger Order выполните `POST /orders`: `{"userId":"1","itemId":"42","quantity":3}`.
-3. В Inventory вызовите `GET /inventory/items/{itemId}/sales` с ID 42. После обработки события ожидается `{"orders":"1","quantity":"3","revenue":"9000"}`. Если запрос пришёл раньше события, повторите его через несколько секунд.
-4. В Kafka UI (`http://localhost:8082`) проверьте топик `order.created` и группу `inventory-sales`. Логи: `docker compose logs -f inventory-service`.
-
-Остаток уменьшается через gRPC, а не через Kafka. Consumer запускается вместе с Inventory и сохраняет продажи в `order_sales`. Повторная доставка того же `order_id` не увеличивает статистику. При ошибке БД consumer не подтверждает сообщение и переподключается. Некорректные события записывает в лог и пропускает.
-
-Проверка гонок:
-
-```bash
-make race
+```sh
+go test ./...
+go vet ./...
 ```

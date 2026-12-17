@@ -6,8 +6,9 @@ import (
 	"io"
 	"testing"
 
-	"github.com/insukuro/marketplace_v2/internal/models"
 	"github.com/segmentio/kafka-go"
+
+	"github.com/insukuro/marketplace_v2/internal/models"
 )
 
 type testReader struct {

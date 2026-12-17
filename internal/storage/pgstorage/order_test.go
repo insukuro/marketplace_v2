@@ -6,8 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/insukuro/marketplace_v2/internal/models"
 	pgxmock "github.com/pashagolub/pgxmock/v4"
+
+	"github.com/insukuro/marketplace_v2/internal/models"
 )
 
 func TestOrderStorageMethods(t *testing.T) {
@@ -41,7 +42,7 @@ func TestOrderStorageMethods(t *testing.T) {
 		t.Fatalf("Get: %+v err=%v", got, err)
 	}
 
-	mock.ExpectExec("UPDATE orders").WithArgs(int64(1200), uint64(1)).
+	mock.ExpectExec("UPDATE orders").WithArgs(int64(1200), uint64(1), models.OrderConfirmed).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
 	if err := storage.Confirm(context.Background(), 1, 1200); err != nil {
 		t.Fatal(err)
@@ -73,7 +74,7 @@ func TestOrderStorageErrors(t *testing.T) {
 		t.Fatal("ожидалась ошибка Get")
 	}
 
-	mock.ExpectExec("UPDATE orders").WithArgs(int64(100), uint64(1)).
+	mock.ExpectExec("UPDATE orders").WithArgs(int64(100), uint64(1), models.OrderConfirmed).
 		WillReturnError(errors.New("confirm failed"))
 	if err := storage.Confirm(context.Background(), 1, 100); err == nil {
 		t.Fatal("ожидалась ошибка Confirm")

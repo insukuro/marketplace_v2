@@ -5,11 +5,16 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
-	"math"
 	"time"
 
-	"github.com/insukuro/marketplace_v2/internal/models"
 	"github.com/segmentio/kafka-go"
+
+	"github.com/insukuro/marketplace_v2/internal/models"
+)
+
+const (
+	salesGroup     = "inventory-sales"
+	reconnectDelay = 3 * time.Second
 )
 
 type SalesStorage interface {
@@ -25,7 +30,7 @@ func Run(ctx context.Context, broker, topic string, storage SalesStorage) {
 	config := kafka.ReaderConfig{
 		Brokers:     []string{broker},
 		Topic:       topic,
-		GroupID:     "inventory-sales",
+		GroupID:     salesGroup,
 		StartOffset: kafka.FirstOffset,
 	}
 	for ctx.Err() == nil {
@@ -35,11 +40,11 @@ func Run(ctx context.Context, broker, topic string, storage SalesStorage) {
 		if ctx.Err() != nil {
 			return
 		}
-		log.Printf("Kafka %s: %v; переподключение через 3 с", topic, err)
+		log.Printf("Kafka %s: %v. Повтор через %s", topic, err, reconnectDelay)
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(3 * time.Second):
+		case <-time.After(reconnectDelay):
 		}
 	}
 }
@@ -50,20 +55,24 @@ func consume(ctx context.Context, source reader, storage SalesStorage) error {
 		if err != nil {
 			return err
 		}
-		var event models.OrderCreated
-		if err := json.Unmarshal(message.Value, &event); err != nil ||
-			event.OrderID == 0 || event.OrderID > math.MaxInt64 ||
-			event.ItemID == 0 || event.ItemID > math.MaxInt64 ||
-			event.Quantity <= 0 || event.Total < 0 {
-			log.Printf("Пропущено некорректное событие %s partition=%d offset=%d", message.Topic, message.Partition, message.Offset)
-		} else {
-			if err := storage.RecordSale(ctx, event); err != nil {
-				return fmt.Errorf("запись продажи по заказу %d: %w", event.OrderID, err)
-			}
-			log.Printf("Обработан заказ %d: товар %d, количество %d, сумма %d", event.OrderID, event.ItemID, event.Quantity, event.Total)
+		if err := recordSale(ctx, storage, message); err != nil {
+			return err
 		}
 		if err := source.CommitMessages(ctx, message); err != nil {
 			return fmt.Errorf("подтверждение сообщения: %w", err)
 		}
 	}
+}
+
+func recordSale(ctx context.Context, storage SalesStorage, message kafka.Message) error {
+	var event models.OrderCreated
+	if err := json.Unmarshal(message.Value, &event); err != nil ||
+		!models.ValidID(event.OrderID) || models.ValidateQuantity(event.ItemID, event.Quantity) != nil || event.Total < 0 {
+		log.Printf("Пропущено некорректное событие %s partition=%d offset=%d", message.Topic, message.Partition, message.Offset)
+		return nil
+	}
+	if err := storage.RecordSale(ctx, event); err != nil {
+		return fmt.Errorf("запись продажи по заказу %d: %w", event.OrderID, err)
+	}
+	return nil
 }

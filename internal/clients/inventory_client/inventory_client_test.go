@@ -5,8 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	inventorypb "github.com/insukuro/marketplace_v2/internal/pb/inventory"
 	"google.golang.org/grpc"
+
+	inventorypb "github.com/insukuro/marketplace_v2/internal/pb/inventory"
 )
 
 type inventoryServiceClientMock struct {

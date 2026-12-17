@@ -3,17 +3,18 @@ package pgstorage
 import (
 	"context"
 
-	"github.com/insukuro/marketplace_v2/internal/models"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/insukuro/marketplace_v2/internal/models"
 )
 
 type OrderStorage struct {
-	db orderDatabase
+	db database
 }
 
-type orderDatabase interface {
+type database interface {
 	Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
@@ -88,8 +89,8 @@ func (s *OrderStorage) Get(ctx context.Context, orderID uint64) (models.Order, e
 }
 
 func (s *OrderStorage) Confirm(ctx context.Context, orderID uint64, total int64) error {
-	const query = `UPDATE orders SET total = $1, status = 'confirmed' WHERE id = $2`
+	const query = `UPDATE orders SET total = $1, status = $3 WHERE id = $2`
 
-	_, err := s.db.Exec(ctx, query, total, orderID)
+	_, err := s.db.Exec(ctx, query, total, orderID, models.OrderConfirmed)
 	return err
 }

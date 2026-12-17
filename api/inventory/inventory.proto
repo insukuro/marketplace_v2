@@ -5,29 +5,63 @@ package marketplace.inventory.v1;
 option go_package = "github.com/insukuro/marketplace_v2/internal/pb/inventory";
 
 import "google/api/annotations.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+
+option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_swagger) = {
+  info: {
+    title: "Marketplace · Склад"
+    version: "2.0"
+    description: "Управление товарами, остатками и статистикой продаж."
+  }
+};
 
 service InventoryService {
+  // Посмотреть продажи товара
+  //
+  // Статистика обновляется после обработки события order.created в Kafka.
   rpc GetSales (GetItemRequest) returns (GetSalesResponse) {
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      responses: {key: "400" value: {description: "Некорректные данные"}}
+    };
     option (google.api.http) = {
       get: "/inventory/items/{item_id}/sales"
     };
   }
 
+  // Проверить наличие или зарезервировать товар
+  //
+  // Без orderId возвращает доступность и текущий остаток. С orderId резервирует товар и уменьшает остаток один раз для этого заказа.
   rpc CheckStock (CheckStockRequest) returns (CheckStockResponse) {
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      responses: {key: "400" value: {description: "Некорректные данные"}}
+      responses: {key: "404" value: {description: "Запись не найдена"}}
+      responses: {key: "409" value: {description: "Недостаточно товара или конфликт резерва"}}
+    };
     option (google.api.http) = {
       post: "/inventory/check"
       body: "*"
     };
   }
 
+  // Добавить товар или обновить его данные
+  //
+  // Для существующего itemId заменяет название, цену и остаток.
   rpc UpsertItem (UpsertItemRequest) returns (UpsertItemResponse) {
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      responses: {key: "400" value: {description: "Некорректные данные"}}
+    };
     option (google.api.http) = {
       post: "/inventory/items"
       body: "*"
     };
   }
 
+  // Получить товар и остаток на складе
   rpc GetItem (GetItemRequest) returns (GetItemResponse) {
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      responses: {key: "400" value: {description: "Некорректные данные"}}
+      responses: {key: "404" value: {description: "Запись не найдена"}}
+    };
     option (google.api.http) = {
       get: "/inventory/items/{item_id}"
     };
@@ -35,6 +69,11 @@ service InventoryService {
 }
 
 message CheckStockRequest {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {required: ["itemId", "quantity"]}
+    example: '{"itemId": "42", "quantity": 3}'
+  };
+
   uint64 item_id = 1;
   int32 quantity = 2;
   uint64 order_id = 3;
@@ -48,6 +87,11 @@ message CheckStockResponse {
 }
 
 message UpsertItemRequest {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {required: ["itemId", "name"]}
+    example: '{"itemId": "42", "name": "Клавиатура", "quantity": 10, "price": "3000"}'
+  };
+
   uint64 item_id = 1;
   string name = 2;
   int32 quantity = 3;
@@ -63,6 +107,10 @@ message GetItemRequest {
 }
 
 message GetSalesResponse {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    example: '{"orders": "1", "quantity": "3", "revenue": "9000"}'
+  };
+
   int64 orders = 1;
   int64 quantity = 2;
   int64 revenue = 3;

@@ -7,7 +7,7 @@ import (
 
 	"github.com/insukuro/marketplace_v2/internal/models"
 	"github.com/insukuro/marketplace_v2/internal/pb/inventory"
-	"github.com/insukuro/marketplace_v2/internal/services/inventory_service"
+	inventoryservice "github.com/insukuro/marketplace_v2/internal/services/inventory_service"
 )
 
 type apiStorage struct {
