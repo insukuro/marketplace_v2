@@ -4,7 +4,7 @@ generate-api:
 
 .PHONY: up
 up:
-	docker compose up --build --wait
+	docker compose up --no-build --pull never --wait
 
 .PHONY: up-local
 up-local:

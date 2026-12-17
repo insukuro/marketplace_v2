@@ -10,6 +10,9 @@
       "name": "InventoryService"
     }
   ],
+  "schemes": [
+    "http"
+  ],
   "consumes": [
     "application/json"
   ],
@@ -19,8 +22,7 @@
   "paths": {
     "/inventory/check": {
       "post": {
-        "summary": "Проверить наличие или зарезервировать товар",
-        "description": "Без orderId возвращает доступность и текущий остаток. С orderId резервирует товар и уменьшает остаток один раз для этого заказа.",
+        "summary": "Проверить наличие или зарезервировать товар\r\n\r\nБез orderId возвращает доступность и текущий остаток. С orderId резервирует товар и уменьшает остаток один раз для этого заказа.",
         "operationId": "InventoryService_CheckStock",
         "responses": {
           "200": {
@@ -65,8 +67,7 @@
     },
     "/inventory/items": {
       "post": {
-        "summary": "Добавить товар или обновить его данные",
-        "description": "Для существующего itemId заменяет название, цену и остаток.",
+        "summary": "Добавить товар или обновить его данные\r\n\r\nДля существующего itemId заменяет название, цену и остаток.",
         "operationId": "InventoryService_UpsertItem",
         "responses": {
           "200": {
@@ -143,8 +144,7 @@
     },
     "/inventory/items/{itemId}/sales": {
       "get": {
-        "summary": "Посмотреть продажи товара",
-        "description": "Статистика обновляется после обработки события order.created в Kafka.",
+        "summary": "Посмотреть продажи товара\r\n\r\nСтатистика обновляется после обработки события order.created в Kafka.",
         "operationId": "InventoryService_GetSales",
         "responses": {
           "200": {
@@ -334,5 +334,9 @@
         }
       }
     }
+  },
+  "externalDocs": {
+    "description": "Инструкции по запуску и проверке API",
+    "url": "https://github.com/insukuro/marketplace_v2#readme"
   }
 }

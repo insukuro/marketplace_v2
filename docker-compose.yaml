@@ -48,7 +48,7 @@ services:
       timeout: 3s
       retries: 3
   kafka:
-    image: apache/kafka:3.9.1
+    image: apache/kafka:latest
     user: "0:0"
     environment:
       - CLUSTER_ID=5L6g3nShT-eMCtK--X86sw
@@ -75,7 +75,7 @@ services:
       timeout: 8s
       retries: 10
   kafka-init:
-    image: apache/kafka:3.9.1
+    image: apache/kafka:latest
     depends_on:
       kafka:
         condition: service_healthy

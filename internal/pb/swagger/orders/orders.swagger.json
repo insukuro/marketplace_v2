@@ -10,6 +10,9 @@
       "name": "OrderService"
     }
   ],
+  "schemes": [
+    "http"
+  ],
   "consumes": [
     "application/json"
   ],
@@ -19,8 +22,7 @@
   "paths": {
     "/orders": {
       "post": {
-        "summary": "Оформить заказ",
-        "description": "Сначала создайте товар в Inventory. Сумма равна цене товара, умноженной на количество.",
+        "summary": "Оформить заказ\r\n\r\nСначала создайте товар в Inventory. Сумма равна цене товара, умноженной на количество.",
         "operationId": "OrderService_CreateOrder",
         "responses": {
           "200": {
@@ -213,5 +215,9 @@
         }
       }
     }
+  },
+  "externalDocs": {
+    "description": "Инструкции по запуску и проверке API",
+    "url": "https://github.com/insukuro/marketplace_v2#readme"
   }
 }

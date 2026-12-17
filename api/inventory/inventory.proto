@@ -13,6 +13,13 @@ option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_swagger) = {
     version: "2.0"
     description: "Управление товарами, остатками и статистикой продаж."
   }
+  schemes: HTTP
+  consumes: "application/json"
+  produces: "application/json"
+  external_docs: {
+    description: "Инструкции по запуску и проверке API"
+    url: "https://github.com/insukuro/marketplace_v2#readme"
+  }
 };
 
 service InventoryService {
