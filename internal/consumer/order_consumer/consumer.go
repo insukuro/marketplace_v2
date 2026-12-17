@@ -33,35 +33,54 @@ func Run(ctx context.Context, broker, topic string, storage SalesStorage) {
 		GroupID:     salesGroup,
 		StartOffset: kafka.FirstOffset,
 	}
+	source := kafka.NewReader(config)
+	defer func() { _ = source.Close() }()
+
 	for ctx.Err() == nil {
-		source := kafka.NewReader(config)
-		err := consume(ctx, source, storage)
-		source.Close()
-		if ctx.Err() != nil {
-			return
+		message, err := source.FetchMessage(ctx)
+		if err != nil {
+			if ctx.Err() != nil {
+				return
+			}
+			log.Printf("Kafka %s: чтение: %v", topic, err)
+			source.Close()
+			if !waitReconnect(ctx) {
+				return
+			}
+			source = kafka.NewReader(config)
+			continue
 		}
-		log.Printf("Kafka %s: %v. Повтор через %s", topic, err, reconnectDelay)
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(reconnectDelay):
+
+		if err := processMessage(ctx, source, storage, message); err != nil {
+			log.Printf("Kafka %s: обработка: %v", topic, err)
+			source.Close()
+			if !waitReconnect(ctx) {
+				return
+			}
+			source = kafka.NewReader(config)
 		}
 	}
 }
 
-func consume(ctx context.Context, source reader, storage SalesStorage) error {
-	for {
-		message, err := source.FetchMessage(ctx)
-		if err != nil {
-			return err
-		}
-		if err := recordSale(ctx, storage, message); err != nil {
-			return err
-		}
-		if err := source.CommitMessages(ctx, message); err != nil {
-			return fmt.Errorf("подтверждение сообщения: %w", err)
-		}
+func waitReconnect(ctx context.Context) bool {
+	timer := time.NewTimer(reconnectDelay)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return false
+	case <-timer.C:
+		return true
 	}
+}
+
+func processMessage(ctx context.Context, source reader, storage SalesStorage, message kafka.Message) error {
+	if err := recordSale(ctx, storage, message); err != nil {
+		return err
+	}
+	if err := source.CommitMessages(ctx, message); err != nil {
+		return fmt.Errorf("подтверждение сообщения: %w", err)
+	}
+	return nil
 }
 
 func recordSale(ctx context.Context, storage SalesStorage, message kafka.Message) error {

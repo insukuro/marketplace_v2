@@ -5,10 +5,12 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
+	httpSwagger "github.com/swaggo/http-swagger"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -19,6 +21,34 @@ const (
 )
 
 type registerGateway func(context.Context, *runtime.ServeMux, string, []grpc.DialOption) error
+
+func newRouter(gateway http.Handler, spec []byte) (http.Handler, error) {
+	if path := os.Getenv("swaggerPath"); path != "" {
+		var err error
+		spec, err = os.ReadFile(path)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	router := http.NewServeMux()
+	router.HandleFunc("/{$}", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/docs/", http.StatusFound)
+	})
+	router.HandleFunc("/docs", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/docs/", http.StatusFound)
+	})
+	router.HandleFunc("/swagger.json", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write(spec)
+	})
+	router.Handle("/docs/", httpSwagger.Handler(
+		httpSwagger.URL("/swagger.json"),
+		httpSwagger.Layout(httpSwagger.BaseLayout),
+	))
+	router.Handle("/", gateway)
+	return router, nil
+}
 
 func serve(ctx context.Context, server *grpc.Server, grpcAddr, gatewayAddr string, spec []byte, register registerGateway) error {
 	listener, err := net.Listen("tcp", grpcAddr)
@@ -49,8 +79,8 @@ func serve(ctx context.Context, server *grpc.Server, grpcAddr, gatewayAddr strin
 
 func runServers(ctx context.Context, listener net.Listener, server *grpc.Server, gatewayServer *http.Server) error {
 	failures := make(chan error, 2)
-	go func() { failures <- server.Serve(listener) }()
-	go func() { failures <- gatewayServer.ListenAndServe() }()
+	go runGRPCServer(listener, server, failures)
+	go runGatewayServer(gatewayServer, failures)
 
 	var err error
 	select {
@@ -67,4 +97,12 @@ func runServers(ctx context.Context, listener net.Listener, server *grpc.Server,
 	server.GracefulStop()
 	stop()
 	return err
+}
+
+func runGRPCServer(listener net.Listener, server *grpc.Server, failures chan<- error) {
+	failures <- server.Serve(listener)
+}
+
+func runGatewayServer(gatewayServer *http.Server, failures chan<- error) {
+	failures <- gatewayServer.ListenAndServe()
 }
