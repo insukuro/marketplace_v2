@@ -19,11 +19,11 @@ kafka:
   port: 9094
   order_created_topic: order.created
 order_service:
-  httpAddr: ":8080"
+  gatewayAddr: ":8080"
   grpcAddr: ":50052"
   inventoryGrpcAddr: "inventory:50051"
 inventory_service:
-  httpAddr: ":8081"
+  gatewayAddr: ":8081"
   grpcAddr: ":50051"
 `)
 	if err := os.WriteFile(path, data, 0600); err != nil {

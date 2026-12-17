@@ -17,14 +17,14 @@ type Config struct {
 }
 
 type OrderServiceSettings struct {
-	HTTPAddr          string `yaml:"httpAddr"`
+	GatewayAddr       string `yaml:"gatewayAddr"`
 	GRPCAddr          string `yaml:"grpcAddr"`
 	InventoryGRPCAddr string `yaml:"inventoryGrpcAddr"`
 }
 
 type InventoryServiceSettings struct {
-	HTTPAddr string `yaml:"httpAddr"`
-	GRPCAddr string `yaml:"grpcAddr"`
+	GatewayAddr string `yaml:"gatewayAddr"`
+	GRPCAddr    string `yaml:"grpcAddr"`
 }
 
 type DatabaseConfig struct {

@@ -15,7 +15,7 @@ docker compose up --build --wait
 | Inventory | [Swagger UI](http://localhost:8081/docs/index.html) | [swagger.json](http://localhost:8081/swagger.json) | `localhost:50051` |
 | Order | [Swagger UI](http://localhost:8080/docs/index.html) | [swagger.json](http://localhost:8080/swagger.json) | `localhost:50052` |
 
-У каждого сервиса свой Swagger. Адреса [localhost:8081](http://localhost:8081/) и [localhost:8080](http://localhost:8080/) открывают документацию соответствующего сервиса. Для проверки HTTP-серверов откройте [Inventory /health](http://localhost:8081/health) или [Order /health](http://localhost:8080/health).
+У каждого сервиса свой Swagger. Адреса [localhost:8081](http://localhost:8081/) и [localhost:8080](http://localhost:8080/) открывают документацию соответствующего сервиса. Внешние JSON-вызовы доступны только через Swagger/gRPC-Gateway; собственных REST-маршрутов приложение не содержит.
 
 При старте Compose создаёт топик `order.created` через одноразовый контейнер `kafka-init`. Его статус `Exited (0)` означает, что топик готов. В [Kafka UI](http://localhost:8082/) можно посмотреть сообщения и состояние группы `inventory-sales`.
 
@@ -23,8 +23,8 @@ docker compose up --build --wait
 
 ```mermaid
 flowchart LR
-    Client[Клиент] -->|HTTP 8080| Order[Order]
-    Client -->|HTTP 8081| Inventory[Inventory]
+    Client[Клиент] -->|Swagger/gRPC-Gateway 8080| Order[Order]
+    Client -->|Swagger/gRPC-Gateway 8081| Inventory[Inventory]
     Order -->|gRPC CheckStock| Inventory
     Order -->|orders| DB[(PostgreSQL)]
     Inventory -->|items, processed_orders, order_sales| DB
@@ -32,10 +32,10 @@ flowchart LR
     Kafka -->|inventory-sales| Inventory
 ```
 
-HTTP-запросы проходят через gRPC-Gateway. У сервисов общая база PostgreSQL `marketplace`. Каждый сервис при запуске создаёт свои таблицы.
+JSON-вызовы проходят только через gRPC-Gateway, сгенерированный из protobuf-контрактов и Swagger-аннотаций; внутренняя логика вызывается через gRPC. У сервисов общая база PostgreSQL `marketplace`. Каждый сервис при запуске создаёт свои таблицы.
 
 1. Order записывает заказ со статусом `pending` и передаёт в Inventory номер заказа, товар и количество.
-2. Inventory в одной транзакции блокирует строку товара, записывает резерв в `processed_orders` и уменьшает остаток в `items`. Повтор того же запроса возвращает цену первого резерва. Изменение товара или количества для уже занятого номера даёт HTTP 409.
+2. Inventory в одной транзакции блокирует строку товара, записывает резерв в `processed_orders` и уменьшает остаток в `items`. Повтор того же запроса возвращает цену первого резерва. Изменение товара или количества для уже занятого номера даёт ответ 409 через gRPC-Gateway.
 3. Order умножает цену на количество, сохраняет итоговую сумму и статус `confirmed`, затем публикует событие `order.created` в Kafka.
 4. Inventory записывает продажу в `order_sales` и подтверждает обработку сообщения. Уникальный `order_id` защищает статистику от повторной доставки.
 
@@ -57,7 +57,7 @@ HTTP-запросы проходят через gRPC-Gateway. У сервисо�
 | Каталог | Назначение |
 | --- | --- |
 | `cmd/order_app`, `cmd/inventory_app` | Точки входа |
-| `config`, `internal/bootstrap` | Настройки, подключение зависимостей, запуск HTTP и gRPC |
+| `config`, `internal/bootstrap` | Настройки, подключение зависимостей, запуск Swagger/gRPC-Gateway и gRPC |
 | `api`, `internal/pb` | Контракты Protobuf, сгенерированный Go-код и спецификации Swagger |
 | `internal/api` | Обработчики методов gRPC |
 | `internal/services`, `internal/models` | Операции с заказами и товарами, модели и проверки данных |

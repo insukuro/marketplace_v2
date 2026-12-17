@@ -20,7 +20,7 @@ const (
 
 type registerGateway func(context.Context, *runtime.ServeMux, string, []grpc.DialOption) error
 
-func serve(ctx context.Context, server *grpc.Server, grpcAddr, httpAddr string, spec []byte, register registerGateway) error {
+func serve(ctx context.Context, server *grpc.Server, grpcAddr, gatewayAddr string, spec []byte, register registerGateway) error {
 	listener, err := net.Listen("tcp", grpcAddr)
 	if err != nil {
 		return err
@@ -42,15 +42,15 @@ func serve(ctx context.Context, server *grpc.Server, grpcAddr, httpAddr string, 
 	if err != nil {
 		return err
 	}
-	httpServer := &http.Server{Addr: httpAddr, Handler: router, ReadHeaderTimeout: readHeaderTimeout}
-	log.Printf("gRPC %s, HTTP %s, Swagger %s/docs/", grpcAddr, httpAddr, httpAddr)
-	return runServers(ctx, listener, server, httpServer)
+	gatewayServer := &http.Server{Addr: gatewayAddr, Handler: router, ReadHeaderTimeout: readHeaderTimeout}
+	log.Printf("gRPC %s, Swagger gRPC-Gateway %s/docs/", grpcAddr, gatewayAddr)
+	return runServers(ctx, listener, server, gatewayServer)
 }
 
-func runServers(ctx context.Context, listener net.Listener, server *grpc.Server, httpServer *http.Server) error {
+func runServers(ctx context.Context, listener net.Listener, server *grpc.Server, gatewayServer *http.Server) error {
 	failures := make(chan error, 2)
 	go func() { failures <- server.Serve(listener) }()
-	go func() { failures <- httpServer.ListenAndServe() }()
+	go func() { failures <- gatewayServer.ListenAndServe() }()
 
 	var err error
 	select {
@@ -60,8 +60,8 @@ func runServers(ctx context.Context, listener net.Listener, server *grpc.Server,
 
 	shutdown, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
-	if shutdownErr := httpServer.Shutdown(shutdown); shutdownErr != nil {
-		httpServer.Close()
+	if shutdownErr := gatewayServer.Shutdown(shutdown); shutdownErr != nil {
+		gatewayServer.Close()
 	}
 	stop := context.AfterFunc(shutdown, server.Stop)
 	server.GracefulStop()

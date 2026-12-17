@@ -26,7 +26,6 @@ func TestHTTPRoutes(t *testing.T) {
 	for path, want := range map[string]string{
 		"/docs/index.html": "BaseLayout",
 		"/swagger.json":    `"/orders"`,
-		"/health":          `"ok"`,
 	} {
 		w := httptest.NewRecorder()
 		router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
@@ -36,7 +35,7 @@ func TestHTTPRoutes(t *testing.T) {
 	}
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/", nil))
-	if w.Code != http.StatusFound || w.Header().Get("Location") != "/docs/index.html" {
+	if w.Code != http.StatusFound || w.Header().Get("Location") != "/docs/" {
 		t.Errorf("redirect: %v", w.Result())
 	}
 }

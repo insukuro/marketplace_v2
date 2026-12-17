@@ -39,5 +39,5 @@ func RunOrder(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) error
 	server := grpc.NewServer(grpc.UnaryInterceptor(handleError))
 	orders.RegisterOrderServiceServer(server, orderapi.NewGRPCServer(service))
 
-	return serve(ctx, server, settings.GRPCAddr, settings.HTTPAddr, swagger.Orders, orders.RegisterOrderServiceHandlerFromEndpoint)
+	return serve(ctx, server, settings.GRPCAddr, settings.GatewayAddr, swagger.Orders, orders.RegisterOrderServiceHandlerFromEndpoint)
 }

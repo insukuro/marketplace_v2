@@ -37,5 +37,5 @@ func RunInventory(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) e
 		<-done
 	}()
 
-	return serve(ctx, server, settings.GRPCAddr, settings.HTTPAddr, swagger.Inventory, inventory.RegisterInventoryServiceHandlerFromEndpoint)
+	return serve(ctx, server, settings.GRPCAddr, settings.GatewayAddr, swagger.Inventory, inventory.RegisterInventoryServiceHandlerFromEndpoint)
 }

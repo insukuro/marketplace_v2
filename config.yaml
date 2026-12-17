@@ -12,10 +12,10 @@ kafka:
   order_created_topic: "order.created"
 
 order_service:
-  httpAddr: ":8080"
+  gatewayAddr: ":8080"
   grpcAddr: ":50052"
   inventoryGrpcAddr: "localhost:50051"
 
 inventory_service:
-  httpAddr: ":8081"
+  gatewayAddr: ":8081"
   grpcAddr: ":50051"
