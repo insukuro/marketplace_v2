@@ -2,6 +2,7 @@ package bootstrap
 
 import (
 	"context"
+	"errors"
 	"log"
 	"net"
 	"net/http"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	httpSwagger "github.com/swaggo/http-swagger"
+	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -50,7 +52,7 @@ func newRouter(gateway http.Handler, spec []byte) (http.Handler, error) {
 	return router, nil
 }
 
-func serve(ctx context.Context, server *grpc.Server, grpcAddr, gatewayAddr string, spec []byte, register registerGateway) error {
+func serve(ctx context.Context, server *grpc.Server, grpcAddr, gatewayAddr string, spec []byte, register registerGateway, componentErr <-chan error) error {
 	listener, err := net.Listen("tcp", grpcAddr)
 	if err != nil {
 		return err
@@ -74,18 +76,42 @@ func serve(ctx context.Context, server *grpc.Server, grpcAddr, gatewayAddr strin
 	}
 	gatewayServer := &http.Server{Addr: gatewayAddr, Handler: router, ReadHeaderTimeout: readHeaderTimeout}
 	log.Printf("gRPC %s, Swagger gRPC-Gateway %s/docs/", grpcAddr, gatewayAddr)
-	return runServers(ctx, listener, server, gatewayServer)
+	return runServers(ctx, listener, server, gatewayServer, componentErr)
 }
 
-func runServers(ctx context.Context, listener net.Listener, server *grpc.Server, gatewayServer *http.Server) error {
-	failures := make(chan error, 2)
-	go runGRPCServer(listener, server, failures)
-	go runGatewayServer(gatewayServer, failures)
+func runServers(ctx context.Context, listener net.Listener, server *grpc.Server, gatewayServer *http.Server, componentErr <-chan error) error {
+	group, groupCtx := errgroup.WithContext(ctx)
+	group.Go(func() error {
+		err := server.Serve(listener)
+		if errors.Is(err, grpc.ErrServerStopped) {
+			return nil
+		}
+		return err
+	})
+	group.Go(func() error {
+		err := gatewayServer.ListenAndServe()
+		if errors.Is(err, http.ErrServerClosed) {
+			return nil
+		}
+		return err
+	})
 
-	var err error
+	wait := make(chan error, 1)
+	go func() {
+		wait <- group.Wait()
+	}()
+
+	var result error
+	waitCompleted := false
 	select {
 	case <-ctx.Done():
-	case err = <-failures:
+	case <-groupCtx.Done():
+	case result = <-wait:
+		waitCompleted = true
+	case err := <-componentErr:
+		if err != nil {
+			result = err
+		}
 	}
 
 	shutdown, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
@@ -96,13 +122,11 @@ func runServers(ctx context.Context, listener net.Listener, server *grpc.Server,
 	stop := context.AfterFunc(shutdown, server.Stop)
 	server.GracefulStop()
 	stop()
-	return err
-}
-
-func runGRPCServer(listener net.Listener, server *grpc.Server, failures chan<- error) {
-	failures <- server.Serve(listener)
-}
-
-func runGatewayServer(gatewayServer *http.Server, failures chan<- error) {
-	failures <- gatewayServer.ListenAndServe()
+	if !waitCompleted {
+		waitErr := <-wait
+		if result == nil {
+			result = waitErr
+		}
+	}
+	return result
 }

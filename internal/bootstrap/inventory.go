@@ -28,14 +28,17 @@ func RunInventory(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) e
 
 	ctx, stop := context.WithCancel(ctx)
 	done := make(chan struct{})
+	componentErr := make(chan error, 1)
 	go func() {
 		defer close(done)
-		orderconsumer.Run(ctx, cfg.Kafka.Address(), cfg.Kafka.OrderCreatedTopic, storage)
+		if err := orderconsumer.Run(ctx, cfg.Kafka.Address(), cfg.Kafka.OrderCreatedTopic, storage); err != nil {
+			componentErr <- err
+		}
 	}()
 	defer func() {
 		stop()
 		<-done
 	}()
 
-	return serve(ctx, server, settings.GRPCAddr, settings.GatewayAddr, swagger.Inventory, inventory.RegisterInventoryServiceHandlerFromEndpoint)
+	return serve(ctx, server, settings.GRPCAddr, settings.GatewayAddr, swagger.Inventory, inventory.RegisterInventoryServiceHandlerFromEndpoint, componentErr)
 }

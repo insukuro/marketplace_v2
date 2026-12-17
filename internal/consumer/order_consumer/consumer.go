@@ -15,6 +15,7 @@ import (
 const (
 	salesGroup     = "inventory-sales"
 	reconnectDelay = 3 * time.Second
+	maxAttempts    = 3
 )
 
 type SalesStorage interface {
@@ -26,7 +27,7 @@ type reader interface {
 	CommitMessages(context.Context, ...kafka.Message) error
 }
 
-func Run(ctx context.Context, broker, topic string, storage SalesStorage) {
+func Run(ctx context.Context, broker, topic string, storage SalesStorage) error {
 	config := kafka.ReaderConfig{
 		Brokers:     []string{broker},
 		Topic:       topic,
@@ -34,42 +35,50 @@ func Run(ctx context.Context, broker, topic string, storage SalesStorage) {
 		StartOffset: kafka.FirstOffset,
 	}
 	source := kafka.NewReader(config)
-	defer func() { _ = source.Close() }()
+	defer source.Close()
+
+	consecutiveFetchErrors := 0
 
 	for ctx.Err() == nil {
 		message, err := source.FetchMessage(ctx)
 		if err != nil {
 			if ctx.Err() != nil {
-				return
+				return nil
 			}
+			consecutiveFetchErrors++
 			log.Printf("Kafka %s: чтение: %v", topic, err)
-			source.Close()
-			if !waitReconnect(ctx) {
-				return
+			if consecutiveFetchErrors >= maxAttempts {
+				return fmt.Errorf("Kafka %s: чтение не восстановлено после %d попыток: %w", topic, maxAttempts, err)
 			}
-			source = kafka.NewReader(config)
+			waitReconnect(ctx)
 			continue
 		}
+		consecutiveFetchErrors = 0
 
-		if err := processMessage(ctx, source, storage, message); err != nil {
-			log.Printf("Kafka %s: обработка: %v", topic, err)
-			source.Close()
-			if !waitReconnect(ctx) {
-				return
+		for attempt := 1; attempt <= maxAttempts; attempt++ {
+			err := processMessage(ctx, source, storage, message)
+			if err == nil {
+				break
 			}
-			source = kafka.NewReader(config)
+			if ctx.Err() != nil {
+				return nil
+			}
+			log.Printf("Kafka %s: обработка (попытка %d/%d): %v", topic, attempt, maxAttempts, err)
+			if attempt == maxAttempts {
+				return fmt.Errorf("Kafka %s: обработка не восстановлена после %d попыток: %w", topic, maxAttempts, err)
+			}
+			waitReconnect(ctx)
 		}
 	}
+	return nil
 }
 
-func waitReconnect(ctx context.Context) bool {
+func waitReconnect(ctx context.Context) {
 	timer := time.NewTimer(reconnectDelay)
 	defer timer.Stop()
 	select {
 	case <-ctx.Done():
-		return false
 	case <-timer.C:
-		return true
 	}
 }
 
