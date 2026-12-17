@@ -18,11 +18,11 @@ kafka:
   host: kafka
   port: 9094
   order_created_topic: order.created
-OrderServiceSettings:
+order_service:
   httpAddr: ":8080"
   grpcAddr: ":50052"
   inventoryGrpcAddr: "inventory:50051"
-InventoryServiceSettings:
+inventory_service:
   httpAddr: ":8081"
   grpcAddr: ":50051"
 `)

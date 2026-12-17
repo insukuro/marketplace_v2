@@ -47,6 +47,50 @@ Swagger UI:
 - Inventory: `http://localhost:8081/docs/index.html`
 - Order: `http://localhost:8080/docs/index.html`
 
+Каждый сервис публикует свою спецификацию по `/swagger.json` и UI по `/docs/index.html`.
+Это Swagger/OpenAPI 2.0, сгенерированный из protobuf-контрактов через `protoc-gen-openapiv2`.
+Проверить запущенную документацию можно отдельно:
+
+```bash
+curl -f http://localhost:8081/swagger.json
+curl -f http://localhost:8081/docs/index.html
+curl -f http://localhost:8080/swagger.json
+curl -f http://localhost:8080/docs/index.html
+```
+
+Конфигурация запуска приведена к общему нижнему snake_case-виду: секции
+`order_service` и `inventory_service` находятся в [config.yaml](config.yaml) и
+[config.docker.yaml](config.docker.yaml).
+
+### Проверка запуска
+
+Обычный запуск с сборкой образов:
+
+```bash
+make up
+make down
+```
+
+Локальная сборка бинарников и запуск готовых образов:
+
+```bash
+make up-local
+make down
+```
+
+Оба пути используют проект Compose `marketplace` и явные имена образов.
+Если Swagger недоступен, сначала проверьте не процесс приложения, а ответы
+`/swagger.json` и переменную окружения `swaggerPath` контейнера:
+
+```bash
+docker compose -p marketplace ps
+docker compose -p marketplace logs inventory-service order-service
+docker compose -p marketplace exec inventory-service env | grep swaggerPath
+docker compose -p marketplace exec order-service env | grep swaggerPath
+```
+
+Docker Desktop должен быть запущен и его WSL-интеграция включена при запуске из WSL.
+
 ### Как показать работу Kafka
 
 1. После `make up` откройте Swagger Inventory. В `POST /inventory/items` создайте товар с новым ID: `{"itemId":"42","name":"Keyboard","quantity":10,"price":"3000"}`.

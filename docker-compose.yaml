@@ -1,9 +1,9 @@
 services:
   inventory-service:
+    image: marketplace-v2/inventory-service:local
     build:
       context: .
       dockerfile: Dockerfile.inventory
-    container_name: marketplace-inventory-service-1
     environment:
       swaggerPath: /app/internal/pb/swagger/inventory/inventory.swagger.json
     restart: unless-stopped
@@ -15,14 +15,11 @@ services:
     ports:
       - "8081:8081"
       - "50051:50051"
-    networks:
-      - marketplace-net
-
   order-service:
+    image: marketplace-v2/order-service:local
     build:
       context: .
       dockerfile: Dockerfile.order
-    container_name: marketplace-order-service-1
     environment:
       swaggerPath: /app/internal/pb/swagger/orders/orders.swagger.json
     restart: unless-stopped
@@ -36,12 +33,8 @@ services:
     ports:
       - "8080:8080"
       - "50052:50052"
-    networks:
-      - marketplace-net
-
   postgres:
     image: postgres:15-alpine
-    container_name: postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: admin
@@ -56,12 +49,8 @@ services:
       interval: 5s
       timeout: 3s
       retries: 3
-    networks:
-    - marketplace-net
-
   kafka:
-    image: apache/kafka:latest
-    container_name: kafka
+    image: apache/kafka:3.9.1
     user: "0:0"
     environment:
       - CLUSTER_ID=5L6g3nShT-eMCtK--X86sw  # Фиксированный кластер ID
@@ -81,12 +70,8 @@ services:
       - "9094:9094"
     volumes:
       - kafka_data:/kafka/kraft-combined-logs
-    networks:
-      - marketplace-net
-
   kafka-ui:
-    image: provectuslabs/kafka-ui:latest
-    container_name: kafka-ui
+    image: provectuslabs/kafka-ui:v0.7.2
     depends_on:
       - kafka
     ports:
@@ -95,14 +80,7 @@ services:
       - KAFKA_CLUSTERS_0_BOOTSTRAP_SERVERS=kafka:9094  # Используем внутренний порт
       - KAFKA_CLUSTERS_0_NAME=kraft
       - KAFKA_UI_AUTH_ENABLED=false
-    networks:
-      - marketplace-net
 
 volumes:
   postgres_data:
   kafka_data:
-
-networks:
-  marketplace-net:
-    name: marketplace-net
-    driver: bridge

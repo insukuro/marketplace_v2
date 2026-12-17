@@ -10,8 +10,8 @@ import (
 type Config struct {
 	Database                 DatabaseConfig           `yaml:"database"`
 	Kafka                    KafkaConfig              `yaml:"kafka"`
-	OrderServiceSettings     OrderServiceSettings     `yaml:"OrderServiceSettings"`
-	InventoryServiceSettings InventoryServiceSettings `yaml:"InventoryServiceSettings"`
+	OrderServiceSettings     OrderServiceSettings     `yaml:"order_service"`
+	InventoryServiceSettings InventoryServiceSettings `yaml:"inventory_service"`
 }
 
 type OrderServiceSettings struct {

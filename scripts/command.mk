@@ -4,7 +4,7 @@ generate-api:
 
 .PHONY: up
 up:
-	docker compose up -d --build
+	docker compose -p marketplace up -d --build
 
 .PHONY: up-local
 up-local:
@@ -14,14 +14,14 @@ up-local:
 	cp config.docker.yaml "$$dest/"; \
 	cp -R internal/pb/swagger "$$dest/"; \
 	for app in inventory order; do \
-		CGO_ENABLED=0 GOOS=linux GOPROXY=off go build -o "$$dest/service" "./cmd/$${app}_app"; \
-		docker build -f Dockerfile.local -t "marketplace-$$app-service" "$$dest"; \
+		CGO_ENABLED=0 GOOS=linux go build -o "$$dest/service" "./cmd/$${app}_app"; \
+		docker build -f Dockerfile.local -t "marketplace-v2/$$app-service:local" "$$dest"; \
 	done
 	docker compose -p marketplace up -d --no-build
 
 .PHONY: down
 down:
-	docker compose down
+	docker compose -p marketplace down
 
 COVERAGE_FILE ?= coverage.out
 
