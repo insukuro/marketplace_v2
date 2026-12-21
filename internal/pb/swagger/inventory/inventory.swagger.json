@@ -66,6 +66,47 @@
       }
     },
     "/inventory/items": {
+      "get": {
+        "summary": "Вывести список товаров",
+        "operationId": "InventoryService_ListItems",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/ListItemsResponse"
+            }
+          },
+          "400": {
+            "description": "Некорректные данные",
+            "schema": {}
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          }
+        ],
+        "tags": [
+          "InventoryService"
+        ]
+      },
       "post": {
         "summary": "Добавить товар или обновить его данные\r\n\r\nДля существующего itemId заменяет название, цену и остаток.",
         "operationId": "InventoryService_UpsertItem",
@@ -271,6 +312,22 @@
           "format": "int64"
         },
         "revenue": {
+          "type": "string",
+          "format": "int64"
+        }
+      }
+    },
+    "ListItemsResponse": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/GetItemResponse"
+          }
+        },
+        "total": {
           "type": "string",
           "format": "int64"
         }

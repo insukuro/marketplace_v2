@@ -16,6 +16,7 @@ type InventoryStorage struct {
 type inventoryDatabase interface {
 	database
 	BeginTx(ctx context.Context, txOptions pgx.TxOptions) (pgx.Tx, error)
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
 func NewInventoryStorage(db *pgxpool.Pool) (*InventoryStorage, error) {
@@ -82,4 +83,51 @@ func scanItem(row pgx.Row) (models.Item, error) {
 	var item models.Item
 	err := row.Scan(&item.ID, &item.Name, &item.Quantity, &item.Price)
 	return item, err
+}
+
+func (s *InventoryStorage) CountItems(ctx context.Context) (int64, error) {
+	const query = `SELECT COUNT(*) FROM items`
+
+	var count int64
+
+	row := s.db.QueryRow(ctx, query)
+	err := row.Scan(&count)
+
+	if err != nil {
+		return 0, err
+	}
+
+	return count, nil
+}
+
+func (s *InventoryStorage) ListItems(
+	ctx context.Context,
+	limit, offset int32,
+) ([]models.Item, int64, error) {
+
+	total, err := s.CountItems(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	const listItems = `SELECT id, name, qty, price FROM items ORDER BY id LIMIT $1 OFFSET $2;`
+
+	rows, err := s.db.Query(ctx, listItems, limit, offset)
+
+	items := make([]models.Item, 0, limit)
+
+	for rows.Next() {
+		item, err := scanItem(rows)
+		if err != nil {
+			return nil, 0, err
+		}
+
+		items = append(items, item)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
+
+	return items, total, nil
 }

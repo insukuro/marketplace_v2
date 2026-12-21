@@ -19,6 +19,11 @@ type racingStorage struct {
 	name     string
 }
 
+// ListItems implements [inventoryservice.Storage].
+func (s *racingStorage) ListItems(ctx context.Context, limit int32, offset int32) ([]models.Item, int64, error) {
+	panic("unimplemented")
+}
+
 func (s *racingStorage) GetSales(context.Context, uint64) (models.Sales, error) {
 	return s.sales, nil
 }

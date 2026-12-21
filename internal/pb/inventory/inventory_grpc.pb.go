@@ -23,6 +23,7 @@ const (
 	InventoryService_CheckStock_FullMethodName = "/marketplace.inventory.v1.InventoryService/CheckStock"
 	InventoryService_UpsertItem_FullMethodName = "/marketplace.inventory.v1.InventoryService/UpsertItem"
 	InventoryService_GetItem_FullMethodName    = "/marketplace.inventory.v1.InventoryService/GetItem"
+	InventoryService_ListItems_FullMethodName  = "/marketplace.inventory.v1.InventoryService/ListItems"
 )
 
 // InventoryServiceClient is the client API for InventoryService service.
@@ -43,6 +44,8 @@ type InventoryServiceClient interface {
 	UpsertItem(ctx context.Context, in *UpsertItemRequest, opts ...grpc.CallOption) (*UpsertItemResponse, error)
 	// Получить товар и остаток на складе
 	GetItem(ctx context.Context, in *GetItemRequest, opts ...grpc.CallOption) (*GetItemResponse, error)
+	// Вывести список товаров
+	ListItems(ctx context.Context, in *ListItemsRequest, opts ...grpc.CallOption) (*ListItemsResponse, error)
 }
 
 type inventoryServiceClient struct {
@@ -93,6 +96,16 @@ func (c *inventoryServiceClient) GetItem(ctx context.Context, in *GetItemRequest
 	return out, nil
 }
 
+func (c *inventoryServiceClient) ListItems(ctx context.Context, in *ListItemsRequest, opts ...grpc.CallOption) (*ListItemsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListItemsResponse)
+	err := c.cc.Invoke(ctx, InventoryService_ListItems_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // InventoryServiceServer is the server API for InventoryService service.
 // All implementations must embed UnimplementedInventoryServiceServer
 // for forward compatibility.
@@ -111,6 +124,8 @@ type InventoryServiceServer interface {
 	UpsertItem(context.Context, *UpsertItemRequest) (*UpsertItemResponse, error)
 	// Получить товар и остаток на складе
 	GetItem(context.Context, *GetItemRequest) (*GetItemResponse, error)
+	// Вывести список товаров
+	ListItems(context.Context, *ListItemsRequest) (*ListItemsResponse, error)
 	mustEmbedUnimplementedInventoryServiceServer()
 }
 
@@ -132,6 +147,9 @@ func (UnimplementedInventoryServiceServer) UpsertItem(context.Context, *UpsertIt
 }
 func (UnimplementedInventoryServiceServer) GetItem(context.Context, *GetItemRequest) (*GetItemResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetItem not implemented")
+}
+func (UnimplementedInventoryServiceServer) ListItems(context.Context, *ListItemsRequest) (*ListItemsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListItems not implemented")
 }
 func (UnimplementedInventoryServiceServer) mustEmbedUnimplementedInventoryServiceServer() {}
 func (UnimplementedInventoryServiceServer) testEmbeddedByValue()                          {}
@@ -226,6 +244,24 @@ func _InventoryService_GetItem_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _InventoryService_ListItems_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListItemsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InventoryServiceServer).ListItems(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InventoryService_ListItems_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InventoryServiceServer).ListItems(ctx, req.(*ListItemsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // InventoryService_ServiceDesc is the grpc.ServiceDesc for InventoryService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -248,6 +284,10 @@ var InventoryService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetItem",
 			Handler:    _InventoryService_GetItem_Handler,
+		},
+		{
+			MethodName: "ListItems",
+			Handler:    _InventoryService_ListItems_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
