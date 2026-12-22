@@ -1,7 +1,19 @@
 name: marketplace
 
 services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 10
   inventory-service:
+    environment:
+      REDIS_ADDR: redis:6379
     image: marketplace-v2/inventory-service:local
     build:
       context: .
@@ -9,6 +21,8 @@ services:
         SERVICE: inventory
     restart: unless-stopped
     depends_on:
+      redis:
+        condition: service_started
       kafka-init:
         condition: service_completed_successfully
       postgres:

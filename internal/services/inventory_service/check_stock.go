@@ -18,5 +18,9 @@ func (s *Service) CheckAndReserve(ctx context.Context, orderID, itemID uint64, q
 	if !models.ValidID(orderID) {
 		return models.Item{}, false, models.ValidationError("некорректный orderId")
 	}
-	return s.storage.CheckAndReserve(ctx, orderID, itemID, quantity)
+	item, reserved, err := s.storage.CheckAndReserve(ctx, orderID, itemID, quantity)
+	if err == nil && reserved && s.cache != nil {
+		s.cache.Delete(ctx, itemID)
+	}
+	return item, reserved, err
 }

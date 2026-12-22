@@ -12,7 +12,11 @@ func (s *Service) UpsertItem(ctx context.Context, item models.Item) (uint64, err
 	if err := validateItem(item); err != nil {
 		return 0, err
 	}
-	return s.storage.UpsertItem(ctx, item)
+	id, err := s.storage.UpsertItem(ctx, item)
+	if err == nil && s.cache != nil {
+		s.cache.Delete(ctx, item.ID)
+	}
+	return id, err
 }
 
 func validateItem(item models.Item) error {
@@ -35,5 +39,14 @@ func (s *Service) GetItem(ctx context.Context, itemID uint64) (models.Item, erro
 	if err := models.ValidateItemID(itemID); err != nil {
 		return models.Item{}, err
 	}
-	return s.storage.GetItem(ctx, itemID)
+	if s.cache != nil {
+		if item, ok := s.cache.Get(ctx, itemID); ok {
+			return item, nil
+		}
+	}
+	item, err := s.storage.GetItem(ctx, itemID)
+	if err == nil && s.cache != nil {
+		s.cache.Set(ctx, item)
+	}
+	return item, err
 }

@@ -14,7 +14,18 @@ type Storage interface {
 	ListItems(ctx context.Context, limit, offset int32) ([]models.Item, int64, error)
 }
 
+type ItemCache interface {
+	Get(context.Context, uint64) (models.Item, bool)
+	Set(context.Context, models.Item)
+	Delete(context.Context, uint64)
+}
+
+func NewServiceWithCache(storage Storage, cache ItemCache) *Service {
+	return &Service{storage: storage, cache: cache}
+}
+
 type Service struct {
+	cache   ItemCache
 	storage Storage
 }
 

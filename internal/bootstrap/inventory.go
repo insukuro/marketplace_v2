@@ -2,12 +2,14 @@ package bootstrap
 
 import (
 	"context"
+	"os"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc"
 
 	"github.com/insukuro/marketplace_v2/config"
 	inventoryapi "github.com/insukuro/marketplace_v2/internal/api/inventory_api"
+	"github.com/insukuro/marketplace_v2/internal/cache"
 	orderconsumer "github.com/insukuro/marketplace_v2/internal/consumer/order_consumer"
 	"github.com/insukuro/marketplace_v2/internal/pb/inventory"
 	"github.com/insukuro/marketplace_v2/internal/pb/swagger"
@@ -22,7 +24,13 @@ func RunInventory(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) e
 		return err
 	}
 
-	service := inventoryservice.NewService(storage)
+	addr := os.Getenv("REDIS_ADDR")
+	if addr == "" {
+		addr = "127.0.0.1:6379"
+	}
+	items := cache.NewItems(addr)
+	defer items.Close()
+	service := inventoryservice.NewServiceWithCache(storage, items)
 	server := grpc.NewServer(grpc.UnaryInterceptor(handleError))
 	inventory.RegisterInventoryServiceServer(server, inventoryapi.NewGRPCServer(service))
 
